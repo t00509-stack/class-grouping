@@ -15,13 +15,12 @@
   --shadow-2: 0 2px 4px rgba(44, 44, 42, .2), 0 12px 32px rgba(44, 44, 42, .22);
   --font: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --font-title: "LXGW WenKai TC", "Kaiti TC", "DFKai-SB", "BiauKai", var(--font);
-  /* 直接放在夜色背景上的文字 */
-  --fg: #F3E6C4;
-  --fg-muted: #CDB98C;
-  --eave-h: clamp(64px, 12.5vh, 160px);
+  /* 直接放在山水背景上的文字 */
+  --fg: #2C3A2E;
+  --fg-muted: #4F5E4A;
   --gold-foil: linear-gradient(180deg, #FFF6D0 0%, #F2D27A 36%, #B8862F 54%, #F6E3A1 74%, #C9A24A 100%);
   --gold-frame: linear-gradient(135deg, #FFF0B8 0%, #C9A24A 22%, #7A5418 40%, #F6E3A1 55%, #A87A26 75%, #FFE9A8 100%);
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -29,7 +28,7 @@ html, body { margin: 0; min-height: 100%; }
 body {
   font-family: var(--font);
   color: var(--fg);
-  background: #0E1626;
+  background: #D3E6E4;
   -webkit-tap-highlight-color: transparent;
   line-height: 1.6;
 }
@@ -179,29 +178,57 @@ label { font-weight: 600; }
 .dialog { max-width: 420px; width: 100%; }
 .dialog-msg { font-size: 1.15rem; }
 
-/* ===== 宮殿框景 ===== */
-.palace { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
-.eave-box { position: absolute; left: 0; right: 0; top: 0; height: var(--eave-h); }
-.eave-box svg { display: block; width: 100%; height: 100%; }
-.pillar {
-  position: absolute; top: calc(var(--eave-h) * .78); bottom: 0; width: clamp(16px, 2.4vw, 50px);
-  background:
-    linear-gradient(180deg, transparent 0, transparent 14px, #E9C46A 14px, #8A6A25 22px, transparent 22px) top / 100% 40px no-repeat,
-    linear-gradient(90deg, #3A0807 0%, #8E2420 22%, #D2503E 42%, #A3291F 60%, #5A1311 85%, #2A0605 100%);
-  box-shadow: 0 0 30px rgba(0, 0, 0, .6);
+/* ===== 會動的田園山水背景 ===== */
+.scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background: linear-gradient(180deg, #A9CFDA 0%, #D3E6E4 35%, #F1F0E2 60%, #F4EAD2 100%); }
+.scene-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene-sun { animation: sun-arc 240s ease-in-out infinite alternate; will-change: transform; }
+@keyframes sun-arc {
+  0% { transform: translate(-58vw, 22vh); }
+  50% { transform: translate(-28vw, -3vh); }
+  100% { transform: translate(2vw, 20vh); }
 }
-.pillar.left { left: 0; }
-.pillar.right { right: 0; }
-.lantern-wrap {
-  position: absolute; top: calc(var(--eave-h) * .62); width: clamp(34px, 4.6vw, 92px);
-  transform-origin: 50% 0; animation: lantern-swing 4.8s ease-in-out infinite alternate;
+.scene-clouds { animation: cloud-drift 90s ease-in-out infinite alternate; will-change: transform; }
+@keyframes cloud-drift { from { transform: translateX(4vw); } to { transform: translateX(-9vw); } }
+.scene-mist { animation: mist-drift 55s ease-in-out infinite alternate; will-change: transform, opacity; }
+@keyframes mist-drift { from { transform: translateX(-6vw); opacity: .65; } to { transform: translateX(7vw); opacity: 1; } }
+.scene-birds { animation: birds-fly 46s linear infinite; will-change: transform; }
+@keyframes birds-fly {
+  0% { transform: translate(-30vw, 6vh); opacity: 0; }
+  6% { opacity: 1; }
+  50% { transform: translate(35vw, -2vh); }
+  94% { opacity: 1; }
+  100% { transform: translate(100vw, 4vh); opacity: 0; }
 }
-.lantern-wrap svg { display: block; width: 100%; height: auto; }
-.lantern-wrap.left { left: calc(clamp(16px, 2.4vw, 50px) + 3vw); }
-.lantern-wrap.right { right: calc(clamp(16px, 2.4vw, 50px) + 3vw); animation-delay: -2.4s; }
-@keyframes lantern-swing { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
-@media (max-width: 820px) { .pillar { display: none; } .lantern-wrap.left { left: 4vw; } .lantern-wrap.right { right: 4vw; } }
-body.has-palace .wrap { padding-top: calc(var(--eave-h) + 8px); }
+.scene-water { animation: water-a 2.8s ease-in-out infinite alternate; will-change: opacity; }
+.scene-water2 { animation: water-a 2.8s ease-in-out infinite alternate-reverse; will-change: opacity; }
+@keyframes water-a { from { opacity: .15; } to { opacity: 1; } }
+.scene-willow { transform-origin: 8% 42%; animation: willow-sway 7s ease-in-out infinite alternate; will-change: transform; }
+@keyframes willow-sway { from { transform: skewX(-1.4deg); } to { transform: skewX(1.6deg); } }
+/* 光線：清晨偏粉藍、黃昏偏金橘，跟太陽同一個節奏慢慢變 */
+.scene-tint { position: absolute; inset: 0; will-change: opacity; }
+.scene-tint.dawn { background: linear-gradient(180deg, rgba(186, 170, 222, .38), rgba(255, 214, 220, .18) 55%, transparent); animation: tint-dawn 240s ease-in-out infinite alternate; }
+.scene-tint.dusk { background: linear-gradient(180deg, rgba(255, 170, 110, .12), rgba(255, 150, 80, .34) 70%, rgba(200, 110, 70, .3)); animation: tint-dusk 240s ease-in-out infinite alternate; }
+@keyframes tint-dawn { 0% { opacity: 1; } 35% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes tint-dusk { 0% { opacity: 0; } 65% { opacity: 0; } 100% { opacity: 1; } }
+
+/* ===== 自然框景：梅枝、柳條、竹林 ===== */
+:root { --frame-top: clamp(40px, 9vh, 110px); --grove-w: clamp(46px, 7vw, 150px); }
+.nature-frame { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.branch-wrap { position: absolute; left: -2vw; top: -3vh; width: clamp(220px, 38vw, 720px); transform-origin: 0 0; animation: branch-sway 9s ease-in-out infinite alternate; }
+.branch-wrap svg, .willow-wrap svg { display: block; width: 100%; height: auto; }
+@keyframes branch-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.4deg); } }
+.willow-wrap { position: absolute; right: -2vw; top: -2vh; width: clamp(180px, 32vw, 620px); transform-origin: 100% 0; animation: willow-hang 6.5s ease-in-out infinite alternate; }
+@keyframes willow-hang { from { transform: skewX(2deg); } to { transform: skewX(-2.4deg); } }
+.grove { position: absolute; top: 0; bottom: 0; width: var(--grove-w); }
+.grove.left { left: 0; }
+.grove.right { right: 0; transform: scaleX(-1); }
+.grove .sway { position: absolute; inset: 0; transform-origin: 50% 100%; animation: grove-sway 8s ease-in-out infinite alternate; }
+.grove.right .sway { animation-delay: -4s; }
+.grove svg { width: 100%; height: 100%; display: block; }
+@keyframes grove-sway { from { transform: rotate(-.8deg); } to { transform: rotate(.9deg); } }
+@media (max-width: 820px) { .grove { display: none; } }
+body.has-frame .wrap { padding-top: calc(var(--frame-top) + 8px); }
 
 /* 漂浮（只用 transform） */
 .float { animation: float 5.5s ease-in-out infinite alternate; }

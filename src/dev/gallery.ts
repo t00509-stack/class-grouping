@@ -1,11 +1,10 @@
 import '../ui/theme.css';
-import { plant, emblemBadge, seal, cardFace, cardBack, jiaobeiPiece, sceneBackground } from '../art';
-import { installPalace } from '../ui/components';
+import { plant, emblemBadge, seal, cardFace, cardBack, jiaobeiPiece } from '../art';
+import { installNatureFrame, installPaper } from '../ui/components';
 import { EMBLEMS } from '../core/types';
-import { mulberry32 } from '../core/rng';
 
-document.body.prepend(sceneBackground(1920, 1080, mulberry32(7)));
-installPalace();
+installPaper(7);
+installNatureFrame();
 const app = document.getElementById('app')!;
 app.className = 'wrap';
 app.style.maxWidth = '1800px';

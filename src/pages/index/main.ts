@@ -1,11 +1,11 @@
-import { h, installPaper, installPalace, pageUrl } from '../../ui/components';
+import { h, installPaper, installNatureFrame, pageUrl } from '../../ui/components';
 import { emblemBadge, seal } from '../../art';
 import { inkReveal } from '../../anim';
 import type { Emblem } from '../../core/types';
 import './index.css';
 
 installPaper(5);
-installPalace();
+installNatureFrame();
 const app = document.getElementById('app')!;
 const input = h('input', { type: 'text', placeholder: '房號', maxlength: 6, autocapitalize: 'characters', style: { fontSize: '1.5rem', letterSpacing: '.3em', textAlign: 'center' } }) as HTMLInputElement;
 const go = () => { const c = input.value.trim().toUpperCase(); if (c) location.href = pageUrl('student.html', { room: c }); };

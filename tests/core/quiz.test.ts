@@ -19,7 +19,7 @@ describe('quiz data', () => {
   it('question bank shape', () => {
     expect(new Set(DEFAULT_QUESTIONS.map((q) => q.id)).size).toBe(DEFAULT_QUESTIONS.length);
     expect(interest.length).toBeGreaterThanOrEqual(8);
-    expect(personality.length).toBeGreaterThanOrEqual(6);
+    expect(personality.length).toBeGreaterThanOrEqual(12);
     expect(DEFAULT_QUESTIONS.filter((q) => q.kind === 'short').length).toBeGreaterThanOrEqual(1);
     for (const q of DEFAULT_QUESTIONS) if (q.kind !== 'short') expect(q.options.length).toBeGreaterThanOrEqual(3);
     for (const q of personality) {

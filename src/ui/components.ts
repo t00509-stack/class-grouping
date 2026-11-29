@@ -1,6 +1,6 @@
 import './theme.css';
-import { sceneBackground } from '../art/scene';
-import { palaceEave, lantern, EAVE_H } from '../art/palace';
+import { sceneLayers } from '../art/scene';
+import { bambooGrove, blossomBranch, hangingWillow } from '../art/nature';
 import { mulberry32 } from '../core/rng';
 
 type Child = Node | string | null | undefined | false;
@@ -38,43 +38,44 @@ export function toast(msg: string, ms = 2600): void {
   toastTimer = setTimeout(() => toastEl?.classList.remove('show'), ms);
 }
 
-/** 夜色山水背景（每頁共用） */
+/**
+ * 會慢慢變化的田園山水背景（每頁共用）：
+ * 雲與山嵐飄移、柳枝擺動、飛鳥飛過、溪水閃光，光線從清晨、正午到黃昏循環。
+ */
 export function installPaper(seed = 7): void {
-  if (document.querySelector('.paper-bg')) return;
-  document.body.prepend(sceneBackground(1920, 1080, mulberry32(seed)));
+  if (document.querySelector('.scene')) return;
+  const L = sceneLayers(1920, 1080, mulberry32(seed));
+  const scene = h('div', { class: 'scene paper-bg', 'aria-hidden': 'true' },
+    L.sun, L.base, L.mist, L.clouds, L.birds, L.water, L.water2, L.willow,
+    h('div', { class: 'scene-tint dawn' }), h('div', { class: 'scene-tint dusk' }));
+  document.body.prepend(scene);
+  // 直式螢幕（手機）只看得到中間一段：改成靠右對齊，讓小橋流水留在畫面裡
+  const svgs = [...scene.querySelectorAll('svg')];
+  const portrait = window.matchMedia('(orientation: portrait)');
+  const fit = () => svgs.forEach((s) => s.setAttribute('preserveAspectRatio', portrait.matches ? 'xMaxYMid slice' : 'xMidYMid slice'));
+  fit();
+  portrait.addEventListener?.('change', fit);
 }
 
 /**
- * 宮殿框景：上方屋簷、兩側朱紅柱子、兩盞會輕輕擺動的宮燈。
- * 屋簷依螢幕寬度重畫，瓦片不會被拉扁。
+ * 自然框景：左上伸進來的梅枝、右上垂下的柳條、左右兩側的竹林，
+ * 都會隨風輕輕擺動（只用 transform 動畫）。
  */
-export function installPalace(opts: { pillars?: boolean } = {}): void {
-  if (document.querySelector('.palace')) return;
-  const frame = h('div', { class: `palace${opts.pillars ? ' with-pillars' : ''}`, 'aria-hidden': 'true' });
-  const eaveBox = h('div', { class: 'eave-box' });
-  frame.appendChild(eaveBox);
-  if (opts.pillars) frame.append(h('div', { class: 'pillar left' }), h('div', { class: 'pillar right' }));
-  for (const side of ['left', 'right']) {
-    const l = h('div', { class: `lantern-wrap ${side}` });
-    l.appendChild(lantern());
-    frame.appendChild(l);
+export function installNatureFrame(opts: { bamboo?: boolean } = {}): void {
+  if (document.querySelector('.nature-frame')) return;
+  const frame = h('div', { class: `nature-frame${opts.bamboo ? ' with-bamboo' : ''}`, 'aria-hidden': 'true' });
+  if (opts.bamboo) {
+    frame.append(
+      h('div', { class: 'grove left' }, h('div', { class: 'sway' }, bambooGrove(3))),
+      h('div', { class: 'grove right' }, h('div', { class: 'sway' }, bambooGrove(8))),
+    );
   }
+  frame.append(
+    h('div', { class: 'branch-wrap' }, blossomBranch(5)),
+    h('div', { class: 'willow-wrap' }, hangingWillow(9)),
+  );
   document.body.appendChild(frame);
-  document.body.classList.add('has-palace');
-  let lastW = 0;
-  const draw = () => {
-    const w = eaveBox.clientWidth || window.innerWidth;
-    const hpx = eaveBox.clientHeight || 1;
-    const vw = Math.round((EAVE_H * w) / hpx);
-    if (Math.abs(vw - lastW) < 4) return;
-    lastW = vw;
-    clear(eaveBox);
-    eaveBox.appendChild(palaceEave(vw));
-  };
-  draw();
-  requestAnimationFrame(draw);
-  let t: ReturnType<typeof setTimeout> | undefined;
-  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); });
+  document.body.classList.add('has-frame');
 }
 
 export function roomCodeFromUrl(): string | null {

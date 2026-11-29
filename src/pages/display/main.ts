@@ -1,4 +1,4 @@
-import { h, clear, installPaper, installPalace, roomCodeFromUrl, notConfigured, toast, errorText } from '../../ui/components';
+import { h, clear, installPaper, installNatureFrame, roomCodeFromUrl, notConfigured, toast, errorText } from '../../ui/components';
 import { firebaseConfig, isConfigured } from '../../firebase/config';
 import { initFirebase, signInStudent } from '../../firebase/client';
 import { watch } from '../../firebase/room';
@@ -9,7 +9,7 @@ import './display.css';
 
 const app = document.getElementById('app')!;
 installPaper(3);
-installPalace({ pillars: true });
+installNatureFrame({ bamboo: true });
 
 /** 展示頁：只讀 /public，永遠不碰私密資料 */
 async function boot() {
