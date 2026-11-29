@@ -1,13 +1,18 @@
 import QRCode from 'qrcode';
 import { h, clear, pageUrl } from '../../ui/components';
-import { plant, emblemBadge, seal, cardFace, cardBack, CARD_W, CARD_H } from '../../art';
+import { emblemBadge, seal, cardFace, cardBack, CARD_W, CARD_H } from '../../art';
 import { fitCardGrid } from './layout';
-import { inkReveal, startPetals, swayLeaves, stampSeal, tossJiaobei, finale, play, wait, reducedMotion } from '../../anim';
+import { inkReveal, startPetals, stampSeal, tossJiaobei, finale, play, wait, reducedMotion } from '../../anim';
 import { EMBLEMS, type Emblem } from '../../core/types';
 import type { PublicState, PublicDraft, PublicCard } from '../../firebase/schema';
 import type { Toss } from '../../core/jiaobei';
 
 type Stop = () => void;
+
+/** 匾額標題：朱漆金框＋燙金字 */
+function plaqueTitle(text: string, size: string): HTMLElement {
+  return h('div', { class: 'plaque' }, h('h1', { class: 'title-xl gold-text', style: { fontSize: size } }, text));
+}
 
 export class DisplayRenderer {
   private scene = '';
@@ -82,13 +87,11 @@ export class DisplayRenderer {
     const qr = h('img', { alt: 'QR Code' });
     QRCode.toDataURL(studentUrl, { margin: 1, width: 400, color: { dark: '#2C2C2A', light: '#FFFDF7' } }).then((u) => { qr.src = u; });
     const four = h('div', { class: 'four' });
-    for (const e of ['梅', '蘭', '竹', '菊'] as Emblem[]) {
-      const p = plant(e);
-      this.stops.push(swayLeaves(p));
-      four.appendChild(h('div', { class: 'plant-wrap' }, p, seal(e, 'solid')));
-    }
+    (['梅', '蘭', '竹', '菊'] as Emblem[]).forEach((e, i) => {
+      four.appendChild(h('div', { class: 'plant-wrap float', style: { animationDelay: `${-i * 1.4}s` } }, emblemBadge(e)));
+    });
     box.append(
-      h('h1', { class: 'title-xl' }, '梅蘭竹菊'),
+      plaqueTitle('梅蘭竹菊', '5.6vw'),
       h('div', { class: 'subtitle' }, '分組時間'),
       four,
       h('div', { class: 'join' }, qr, h('div', {}, h('div', { class: 'hint' }, '掃描 QR Code，點自己的名字'), h('div', { class: 'code' }, this.code))),
@@ -101,14 +104,15 @@ export class DisplayRenderer {
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 200 200');
     const bg = document.createElementNS(NS, 'circle');
-    Object.entries({ cx: 100, cy: 100, r: 86, fill: 'none', stroke: '#E0D2B2', 'stroke-width': 16 }).forEach(([k, v]) => bg.setAttribute(k, String(v)));
+    Object.entries({ cx: 100, cy: 100, r: 86, fill: 'none', stroke: 'rgba(233,196,106,.18)', 'stroke-width': 16 }).forEach(([k, v]) => bg.setAttribute(k, String(v)));
     const fg = document.createElementNS(NS, 'circle');
-    Object.entries({ cx: 100, cy: 100, r: 86, fill: 'none', stroke: '#A32D2D', 'stroke-width': 16, 'stroke-linecap': 'round', 'stroke-dasharray': `${2 * Math.PI * 86}`, 'stroke-dashoffset': `${2 * Math.PI * 86}` }).forEach(([k, v]) => fg.setAttribute(k, String(v)));
+    Object.entries({ cx: 100, cy: 100, r: 86, fill: 'none', stroke: '#E9C46A', 'stroke-width': 16, 'stroke-linecap': 'round', 'stroke-dasharray': `${2 * Math.PI * 86}`, 'stroke-dashoffset': `${2 * Math.PI * 86}` }).forEach(([k, v]) => fg.setAttribute(k, String(v)));
     fg.style.transition = 'stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)';
     svg.append(bg, fg);
     const num = h('div', { class: 'num' });
-    const title = h('h1', { class: 'title-xl', style: { fontSize: '4.4vw' } });
-    box.append(title, h('div', { class: 'progress-ring' }, svg, num), h('div', { class: 'subtitle' }, `房號 ${this.code}`));
+    const plaque = plaqueTitle('', '3.6vw');
+    const title = plaque.querySelector('h1') as HTMLElement;
+    box.append(plaque, h('div', { class: 'progress-ring' }, svg, num), h('div', { class: 'subtitle' }, `房號 ${this.code}`));
     this.ring = { circle: fg, num, title };
     this.updateCollecting(s);
   }
@@ -129,7 +133,9 @@ export class DisplayRenderer {
     const cols = groups.length <= 4 ? groups.length : groups.length <= 6 ? 3 : groups.length <= 8 ? 4 : 5;
     const grid = h('div', { class: 'groups-grid', style: { ['--cols' as string]: String(Math.max(1, cols)) } as Partial<CSSStyleDeclaration> });
     grid.style.setProperty('--cols', String(Math.max(1, cols)));
-    box.append(h('h1', { class: 'title-xl', style: { fontSize: '3.6vw', marginBottom: '5vh' } }, '分組結果'), grid);
+    const t = plaqueTitle('分組結果', '3.2vw');
+    t.style.marginBottom = '6vh';
+    box.append(t, grid);
     groups.forEach((g, i) => {
       const card = h('div', { class: 'group-card' }, emblemBadge(g.emblem), h('h3', {}, g.label ?? `${g.emblem}隊`), h('div', { class: 'names' }, ...g.members.map((m) => h('span', {}, m))));
       grid.appendChild(card);
@@ -157,7 +163,7 @@ export class DisplayRenderer {
         ], { duration: 800, easing: 'cubic-bezier(.34,1.56,.64,1)' }));
       }
     });
-    box.append(h('h1', { class: 'title-xl', style: { fontSize: '4vw' } }, '隊長出爐'), row);
+    box.append(plaqueTitle('隊長出爐', '3.6vw'), row);
   }
 
   private draftBoard(box: HTMLElement, s: PublicState): void {
@@ -256,7 +262,7 @@ export class DisplayRenderer {
 
   private async overlayToss(title: string, tosses: Record<string, Toss>, labels: Record<string, string>): Promise<void> {
     const ov = h('div', { class: 'overlay-stage' });
-    const inner = h('div', {}, h('div', { class: 'overlay-title' }, title));
+    const inner = h('div', {}, h('div', { class: 'overlay-title gold-text' }, title));
     ov.appendChild(inner);
     document.body.appendChild(ov);
     await play(ov, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
@@ -269,7 +275,7 @@ export class DisplayRenderer {
   private async overlayDestiny(): Promise<void> {
     const ov = h('div', { class: 'overlay-stage' });
     const sealBox = h('div', { style: { width: '16vw', height: '16vw', margin: '0 auto' } }, seal('天命', 'solid'));
-    ov.appendChild(h('div', { class: 'center' }, h('div', { class: 'overlay-title' }, '天命分配'), sealBox, h('div', { class: 'subtitle' }, '最後幾張卡，交給天意')));
+    ov.appendChild(h('div', { class: 'center' }, h('div', { class: 'overlay-title gold-text' }, '天命分配'), sealBox, h('div', { class: 'subtitle' }, '最後幾張卡，交給天意')));
     document.body.appendChild(ov);
     await play(sealBox, [
       { transform: 'scale(2.4) rotate(-14deg)', opacity: 0 },
@@ -283,7 +289,9 @@ export class DisplayRenderer {
 
   private async finale(box: HTMLElement, s: PublicState): Promise<void> {
     const teams = s.reveal ?? [];
-    box.appendChild(h('h1', { class: 'title-xl', style: { fontSize: '3.4vw', marginBottom: '2vh' } }, '揭曉！'));
+    const t = plaqueTitle('揭曉', '3vw');
+    t.style.marginBottom = '3vh';
+    box.appendChild(t);
     const stage = h('div', { style: { width: '100%' } });
     box.appendChild(stage);
     const done = finale(stage, teams.map((t) => ({ emblem: t.emblem, names: t.members.map((m) => m.name) })));

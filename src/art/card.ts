@@ -35,9 +35,10 @@ function cornerOrnament(x: number, y: number, rot: number): SVGGElement {
 }
 
 function cardFrame(svg: SVGSVGElement, body: string): SVGGElement {
-  const g = el('g', { filter: softShadow(svg, 5, 5, 0.32) });
-  // 卡片厚度（側邊）營造立體
-  g.appendChild(el('rect', { x: 6, y: 9, width: CARD_W - 12, height: CARD_H - 12, rx: 18, fill: '#B7A47E' }));
+  const g = el('g', { filter: softShadow(svg, 6, 6, 0.5, '#000') });
+  // 卡片厚度：燙金書口（側邊）營造立體
+  g.appendChild(el('rect', { x: 6, y: 10, width: CARD_W - 12, height: CARD_H - 12, rx: 18, fill: '#5E420F' }));
+  g.appendChild(el('rect', { x: 6, y: 7, width: CARD_W - 12, height: CARD_H - 12, rx: 18, fill: linear(svg, [[0, '#F6E3A1'], [0.5, '#C9A24A'], [1, '#8A6A25']], 0, 0, 1, 0) }));
   g.appendChild(el('rect', { x: 6, y: 4, width: CARD_W - 12, height: CARD_H - 12, rx: 18, fill: body }));
   return g;
 }
@@ -53,8 +54,9 @@ export function cardFace(face: CardFace, number: number): SVGSVGElement {
     el('feComposite', { in2: 'SourceGraphic', operator: 'in' }),
   ], { x: 0, y: 0, width: '100%', height: '100%' });
   svg.appendChild(el('rect', { x: 6, y: 4, width: CARD_W - 12, height: CARD_H - 12, rx: 18, fill: '#000', filter: fiber, opacity: 0.6 }));
-  // 金色雙框
-  svg.appendChild(el('rect', { x: 16, y: 14, width: CARD_W - 32, height: CARD_H - 32, rx: 12, fill: 'none', stroke: C.gold, 'stroke-width': 2 }));
+  // 金色雙框（燙金漸層）
+  const foil = linear(svg, [[0, '#FFF0B8'], [0.25, '#C9A24A'], [0.5, '#F6E3A1'], [0.75, '#9C7A2E'], [1, '#E9C46A']], 0, 0, 1, 1);
+  svg.appendChild(el('rect', { x: 15, y: 13, width: CARD_W - 30, height: CARD_H - 30, rx: 12, fill: 'none', stroke: foil, 'stroke-width': 3.2 }));
   svg.appendChild(el('rect', { x: 22, y: 20, width: CARD_W - 44, height: CARD_H - 44, rx: 9, fill: 'none', stroke: C.gold, 'stroke-width': 0.8, opacity: 0.8 }));
   svg.appendChild(cornerOrnament(28, 26, 0));
   svg.appendChild(cornerOrnament(CARD_W - 28, 26, 90));

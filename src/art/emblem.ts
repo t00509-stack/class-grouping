@@ -24,32 +24,46 @@ export function plant(emblem: Emblem, opts: { size?: number } = {}): SVGSVGEleme
   return svg;
 }
 
-/** 隊徽：金邊漆盤＋宣紙心＋花卉＋朱印，以多層漸層做出浮雕立體感 */
+/**
+ * 隊徽：像一面嵌在牆上的圓窗。外圈金色斜面、朱漆環帶上描金回紋、
+ * 內圈下凹的金斜面、宣紙心微微內陷，加上漆面高光，做出浮雕立體感。
+ */
 export function emblemBadge(emblem: Emblem): SVGSVGElement {
   const svg = svgRoot(240, 240, { class: `emblem-badge emblem-${emblem}`, role: 'img', 'aria-label': `${emblem}隊` });
-  const shadow = softShadow(svg, 6, 6, 0.4);
+  const shadow = softShadow(svg, 7, 7, 0.55, '#000');
   const g = el('g', { filter: shadow });
-  const rimOuter = linear(svg, [[0, C.goldLight], [0.45, C.gold], [0.55, '#9C7A2E'], [1, '#E8CD86']], 0, 0, 0.3, 1);
-  const rimInner = linear(svg, [[0, '#8A6A25'], [0.5, C.gold], [1, C.goldLight]], 0, 0, 0.3, 1);
-  const lacquer = radial(svg, [[0, '#9A2A26'], [0.8, C.lacquer], [1, '#4E1212']], 0.45, 0.35, 0.7);
-  const center = radial(svg, [[0, '#FBF7EC'], [0.8, C.paper], [1, C.paperDeep]], 0.45, 0.38, 0.65);
-  g.appendChild(el('circle', { cx: 120, cy: 120, r: 112, fill: rimOuter }));
-  g.appendChild(el('circle', { cx: 120, cy: 120, r: 104, fill: lacquer }));
-  // 回紋點綴
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    g.appendChild(el('rect', { x: 120 + Math.cos(a) * 96 - 2.5, y: 120 + Math.sin(a) * 96 - 2.5, width: 5, height: 5, fill: C.gold, opacity: 0.85, transform: `rotate(${(a * 180) / Math.PI + 45} ${120 + Math.cos(a) * 96} ${120 + Math.sin(a) * 96})` }));
+  // 外圈金斜面：上亮下暗＝凸起
+  const rimOuter = linear(svg, [[0, '#FFF3C4'], [0.3, '#E9C46A'], [0.55, '#A87A26'], [0.8, '#7A5418'], [1, '#C9A24A']], 0.2, 0, 0.8, 1);
+  const rimInner = linear(svg, [[0, '#6E4E14'], [0.45, '#B8892F'], [1, '#FFE9A8']], 0.2, 0, 0.8, 1);
+  const lacquer = radial(svg, [[0, '#B8352D'], [0.7, '#8A221E'], [1, '#4A0F0E']], 0.42, 0.3, 0.75);
+  const center = radial(svg, [[0, '#FFFDF4'], [0.72, '#F4EADA'], [1, '#D9C8A4']], 0.45, 0.36, 0.66);
+  g.appendChild(el('circle', { cx: 120, cy: 120, r: 116, fill: '#3A2608' }));
+  g.appendChild(el('circle', { cx: 120, cy: 120, r: 114, fill: rimOuter }));
+  g.appendChild(el('circle', { cx: 120, cy: 120, r: 105, fill: '#3A0B0A' }));
+  g.appendChild(el('circle', { cx: 120, cy: 120, r: 103.5, fill: lacquer }));
+  // 環帶上的描金回紋與珠點
+  const band = el('g', { fill: 'none', stroke: '#E9C46A', 'stroke-width': 1.6, 'stroke-linecap': 'square' });
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * 360;
+    band.appendChild(el('path', { d: 'M-5,-100v-0M-6,-91h8v-6h-5v3', transform: `translate(120 120) rotate(${a})`, opacity: 0.95 }));
+    band.appendChild(el('circle', { cx: 0, cy: -95.5, r: 1.8, fill: '#FFE9A8', stroke: 'none', transform: `translate(120 120) rotate(${a + 11.25})` }));
   }
+  g.appendChild(band);
   g.appendChild(el('circle', { cx: 120, cy: 120, r: 88, fill: rimInner }));
-  g.appendChild(el('circle', { cx: 120, cy: 120, r: 84, fill: center }));
+  g.appendChild(el('circle', { cx: 120, cy: 120, r: 82, fill: center }));
+  // 宣紙心內陷的陰影
+  g.appendChild(el('circle', { cx: 120, cy: 120, r: 82, fill: radial(svg, [[0.78, '#000', 0], [1, '#3A2608', 0.38]], 0.5, 0.56, 0.52) }));
   svg.appendChild(g);
   const p = plant(emblem);
-  p.setAttribute('x', '44'); p.setAttribute('y', '40'); p.setAttribute('width', '152'); p.setAttribute('height', '152');
+  p.setAttribute('x', '46'); p.setAttribute('y', '42'); p.setAttribute('width', '148'); p.setAttribute('height', '148');
   svg.appendChild(p);
   const s = seal(emblem, 'solid');
-  s.setAttribute('x', '150'); s.setAttribute('y', '150'); s.setAttribute('width', '46'); s.setAttribute('height', '46');
+  s.setAttribute('x', '150'); s.setAttribute('y', '150'); s.setAttribute('width', '44'); s.setAttribute('height', '44');
   svg.appendChild(s);
-  // 上方高光弧，增加漆面光澤
-  svg.appendChild(el('path', { d: 'M40,92A84,84 0 0 1 200,92A96,70 0 0 0 40,92Z', fill: '#FFFFFF', opacity: 0.16 }));
+  // 金邊上的鏡面反光
+  svg.appendChild(el('path', { d: 'M30,96A92,92 0 0 1 96,30', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 3.2, 'stroke-linecap': 'round', opacity: 0.75 }));
+  svg.appendChild(el('path', { d: 'M198,158A88,88 0 0 1 170,196', fill: 'none', stroke: '#FFE9A8', 'stroke-width': 2, 'stroke-linecap': 'round', opacity: 0.5 }));
+  // 漆面玻璃高光
+  svg.appendChild(el('path', { d: 'M42,104A80,80 0 0 1 198,104A100,74 0 0 0 42,104Z', fill: '#FFFFFF', opacity: 0.18 }));
   return svg;
 }

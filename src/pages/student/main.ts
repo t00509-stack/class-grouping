@@ -4,7 +4,7 @@ import { initFirebase, signInStudent } from '../../firebase/client';
 import { watch, claimName, findMyClaim, readPath } from '../../firebase/room';
 import { paths, type RoomMeta } from '../../firebase/schema';
 import type { StudentId } from '../../core/types';
-import { plant } from '../../art/emblem';
+import { emblemBadge } from '../../art/emblem';
 import { swayLeaves } from '../../anim';
 import './student.css';
 
@@ -82,7 +82,7 @@ function pickName(code: string, roster: Record<StudentId, string>) {
 
 function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, string>) {
   clear(app);
-  const header = h('div', { class: 'student-head' }, plant('竹'), h('div', {}, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)));
+  const header = h('div', { class: 'student-head' }, emblemBadge('竹'), h('div', {}, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)));
   swayLeaves(header.querySelector('svg')!);
   const root = h('div');
   app.appendChild(h('div', { class: 'wrap' }, header, root));
@@ -130,7 +130,7 @@ function captainLink(code: string): HTMLElement {
 }
 
 export function waiting(root: HTMLElement, text: string, extra?: HTMLElement) {
-  const art = h('div', { class: 'waiting-art' }, plant('梅'), plant('蘭'), plant('竹'), plant('菊'));
+  const art = h('div', { class: 'waiting-art' }, emblemBadge('梅'), emblemBadge('蘭'), emblemBadge('竹'), emblemBadge('菊'));
   root.appendChild(h('div', { class: 'panel center' }, art, h('h2', {}, text), extra ?? null));
 }
 

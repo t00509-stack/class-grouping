@@ -1,9 +1,10 @@
 .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .names .chip { justify-content: center; }
-.student-head { display: flex; align-items: center; gap: 12px; }
-.student-head svg { width: 56px; height: 56px; flex: none; }
+.student-head { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.student-head svg { width: 60px; height: 60px; flex: none; }
+.student-head h2 { font-family: var(--font-title); color: #FFF3D0; text-shadow: 0 2px 0 #6E1A16, 0 6px 14px rgba(0,0,0,.6); }
 .waiting-art { display: flex; justify-content: center; gap: 6px; margin: 20px 0; }
-.waiting-art svg { width: 72px; height: 72px; }
+.waiting-art svg { width: 68px; height: 68px; }
 .prefs-list li { cursor: grab; }
 .q-block { margin: 14px 0 22px; }
 .q-block h3 { font-size: 1.1rem; }

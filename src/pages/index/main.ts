@@ -1,34 +1,35 @@
-import { h, installPaper, pageUrl } from '../../ui/components';
-import { plant, seal } from '../../art';
-import { swayLeaves, inkReveal } from '../../anim';
+import { h, installPaper, installPalace, pageUrl } from '../../ui/components';
+import { emblemBadge, seal } from '../../art';
+import { inkReveal } from '../../anim';
 import type { Emblem } from '../../core/types';
+import './index.css';
 
 installPaper(5);
+installPalace();
 const app = document.getElementById('app')!;
 const input = h('input', { type: 'text', placeholder: '房號', maxlength: 6, autocapitalize: 'characters', style: { fontSize: '1.5rem', letterSpacing: '.3em', textAlign: 'center' } }) as HTMLInputElement;
 const go = () => { const c = input.value.trim().toUpperCase(); if (c) location.href = pageUrl('student.html', { room: c }); };
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
 
-const plants = h('div', { class: 'row', style: { justifyContent: 'center', gap: '4px' } });
-for (const e of ['梅', '蘭', '竹', '菊'] as Emblem[]) {
-  const p = plant(e);
-  p.style.width = '22%'; p.style.maxWidth = '150px'; p.style.height = 'auto';
-  swayLeaves(p);
-  plants.appendChild(p);
-}
-const title = h('div', { class: 'row', style: { justifyContent: 'center', gap: '12px', alignItems: 'center' } },
-  h('h1', { style: { margin: '0', fontSize: 'clamp(2.2rem, 8vw, 4rem)', letterSpacing: '.3em' } }, '梅蘭竹菊'));
-const s = seal('分組', 'solid'); s.style.width = '64px'; s.style.height = '64px';
-title.appendChild(s);
+const badges = h('div', { class: 'hero-badges' });
+(['梅', '蘭', '竹', '菊'] as Emblem[]).forEach((e, i) => {
+  const b = emblemBadge(e);
+  const wrap = h('div', { class: 'float', style: { animationDelay: `${-i * 1.3}s` } }, b);
+  badges.appendChild(wrap);
+});
+const s = seal('分組', 'solid');
+s.classList.add('plaque-seal');
+const title = h('div', { class: 'plaque' }, h('h1', { class: 'gold-text hero-title' }, '梅蘭竹菊'), s);
 
 const main = h('div', { class: 'wrap center' },
-  plants, title,
-  h('p', { class: 'muted' }, '沒有人落單的班級分組'),
+  badges,
+  title,
+  h('p', { class: 'hero-sub' }, '沒有人落單的班級分組'),
   h('section', { class: 'panel' },
     h('h2', {}, '我是學生'),
     h('p', { class: 'muted' }, '掃老師的 QR Code，或輸入房號：'),
     input,
-    h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn', onclick: go }, '進入房間')),
+    h('div', { style: { marginTop: '14px' } }, h('button', { class: 'btn', onclick: go }, '進入房間')),
   ),
   h('section', { class: 'panel' },
     h('h2', {}, '我是老師'),

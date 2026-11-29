@@ -1,77 +1,115 @@
 html, body { height: 100%; overflow: hidden; }
-body { background: #EFE6D2; }
 #app { position: fixed; inset: 0; }
 .stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3vh 3vw; }
+/* 外層舞台讓出屋簷與柱子的位置 */
+body.has-palace #app > .stage { padding: calc(var(--eave-h) + 1vh) calc(clamp(16px, 2.4vw, 50px) + 9vw) 3vh; }
 .petal-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; perspective: 600px; }
-.title-xl { font-size: 6vw; font-weight: 900; letter-spacing: .35em; margin: 0; color: var(--ink); text-shadow: 0 2px 0 rgba(255,255,255,.6), 0 8px 24px rgba(44,44,42,.18); }
-.subtitle { font-size: 1.8vw; color: var(--ink-light); letter-spacing: .3em; margin-top: 1vh; }
-.four { display: flex; gap: 3vw; margin: 4vh 0; }
-.four .plant-wrap { display: flex; flex-direction: column; align-items: center; gap: 1vh; }
-.four svg.plant { width: 14vw; height: 14vw; }
-.four .seal { width: 3.4vw; height: 3.4vw; }
-.join { display: flex; align-items: center; gap: 2vw; background: rgba(255, 253, 247, .75); padding: 1.6vh 2vw; border-radius: 18px; box-shadow: var(--shadow-2); border: 1px solid rgba(201,162,74,.6); }
-.join img { width: 11vw; height: 11vw; border-radius: 10px; }
-.join .code { font-size: 4.2vw; font-weight: 900; letter-spacing: .3em; color: var(--cinnabar); }
-.join .hint { font-size: 1.4vw; color: var(--ink-light); }
 
-.progress-ring { position: relative; width: 26vw; height: 26vw; margin: 3vh 0; }
+.title-xl { font-size: 6vw; font-weight: 700; letter-spacing: .3em; padding-left: .3em; margin: 0; line-height: 1.25; }
+.subtitle { font-size: 1.7vw; color: var(--fg-muted); letter-spacing: .5em; margin-top: 2.2vh; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+
+.four { display: flex; gap: 3.4vw; margin: 4vh 0 3.6vh; }
+.four .plant-wrap { width: 13vw; }
+.four .plant-wrap svg { width: 100%; height: auto; display: block; }
+
+.join {
+  display: flex; align-items: center; gap: 2vw; padding: 1.6vh 2.2vw; border-radius: 16px;
+  border: 4px solid transparent;
+  background: linear-gradient(160deg, #FFFDF4, #F1E6CF) padding-box, var(--gold-frame) border-box;
+  box-shadow: 0 6px 0 #6E1A16, 0 9px 0 #3A0B0A, 0 22px 40px rgba(0, 0, 0, .55);
+}
+.join img { width: 10vw; height: 10vw; border-radius: 8px; }
+.join .code { font-size: 4vw; font-weight: 900; letter-spacing: .3em; color: var(--cinnabar); }
+.join .hint { font-size: 1.3vw; color: var(--ink-light); }
+
+.progress-ring { position: relative; width: 24vw; height: 24vw; margin: 4vh 0 1vh; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .5)); }
 .progress-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.progress-ring .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5vw; font-weight: 900; color: var(--cinnabar); }
-.progress-ring .num small { display: block; font-size: 1.6vw; color: var(--ink-light); text-align: center; }
+.progress-ring .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5vw; font-weight: 900; color: #F6E3A1; text-shadow: 0 3px 0 #6E1A16, 0 8px 18px rgba(0, 0, 0, .6); }
+.progress-ring .num small { display: block; font-size: 1.5vw; color: var(--fg-muted); text-align: center; text-shadow: none; font-weight: 400; }
 
-.groups-grid { display: grid; gap: 1.6vw; width: 100%; max-width: 96vw; grid-template-columns: repeat(var(--cols, 3), 1fr); }
+/* 分組結果：每組一塊燙金框的木牌 */
+.groups-grid { display: grid; gap: 2vw 1.6vw; width: 100%; grid-template-columns: repeat(var(--cols, 3), 1fr); perspective: 1400px; }
 .group-card {
-  position: relative; border-radius: 20px; padding: 1.6vh 1.2vw 1.6vh; text-align: center;
-  background: linear-gradient(165deg, #FFFDF6 0%, var(--paper) 60%, var(--paper-deep) 100%);
-  border: 2px solid rgba(201,162,74,.75);
-  box-shadow: 0 2px 0 #fff inset, 0 -3px 0 rgba(107,93,69,.12) inset, 0 6px 0 #B7A47E, 0 18px 36px rgba(44,44,42,.25);
+  position: relative; border-radius: 18px; padding: 2vh 1.2vw 2vh; text-align: center;
+  border: 4px solid transparent;
+  background: linear-gradient(165deg, #FFFDF4 0%, #F4EADA 60%, #E6D7B6 100%) padding-box, var(--gold-frame) border-box;
+  box-shadow: inset 0 1px 0 #fff, 0 6px 0 #6E1A16, 0 9px 0 #3A0B0A, 0 24px 40px rgba(0, 0, 0, .55);
   transform-style: preserve-3d;
 }
-.group-card .emblem-badge { width: 6vw; height: 6vw; margin: -4.4vh auto .4vh; display: block; }
-.group-card h3 { font-size: 1.7vw; margin: 0 0 .6vh; letter-spacing: .3em; color: var(--lacquer); }
-.group-card .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .4vw .9vw; font-size: 1.9vw; font-weight: 700; }
+.group-card .emblem-badge { width: 6.4vw; height: 6.4vw; margin: -5.4vh auto .6vh; display: block; }
+.group-card h3 { font-family: var(--font-title); font-size: 1.8vw; margin: 0 0 .8vh; letter-spacing: .3em; color: var(--lacquer); }
+.group-card .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .5vw 1vw; font-size: 1.9vw; font-weight: 700; }
 
-.captains-row { display: flex; gap: 2.4vw; flex-wrap: wrap; justify-content: center; margin-top: 4vh; }
+.captains-row { display: flex; gap: 3vw; flex-wrap: wrap; justify-content: center; margin-top: 5vh; }
 .captain-card { text-align: center; }
 .captain-card .emblem-badge { width: 12vw; height: 12vw; }
-.captain-card .name { font-size: 2.4vw; font-weight: 900; letter-spacing: .2em; margin-top: 1vh; }
+.captain-card .name { font-size: 2.6vw; font-weight: 900; letter-spacing: .2em; margin-top: 1.4vh; color: #FFF3D0; text-shadow: 0 3px 0 #6E1A16, 0 8px 16px rgba(0, 0, 0, .6); }
+.captain-card .muted { font-size: 1.3vw; letter-spacing: .3em; }
 
-.draft-top { display: flex; align-items: center; gap: 2vw; width: 100%; justify-content: center; margin-bottom: 1.6vh; }
-.round-badge { font-size: 2.2vw; font-weight: 900; letter-spacing: .3em; color: var(--lacquer); }
-.team-chip { display: flex; align-items: center; gap: .5vw; padding: .5vh 1vw; border-radius: 999px; background: rgba(255,253,247,.85); border: 1px solid #DCCCA8; font-size: 1.3vw; font-weight: 700; box-shadow: var(--shadow-1); transition: opacity .3s; }
-.team-chip svg { width: 2.6vw; height: 2.6vw; }
-.team-chip.idle { opacity: .45; }
+/* 選卡桌面：卡牌平放在朱漆桌上，微微向後傾 */
+.draft-top { display: flex; align-items: center; gap: 1.6vw; width: 100%; justify-content: center; margin-bottom: 2vh; }
+.round-badge { font-family: var(--font-title); font-size: 2.6vw; font-weight: 700; letter-spacing: .3em; color: #F6E3A1; text-shadow: 0 2px 0 #6E1A16, 0 4px 0 #3A0B0A, 0 10px 18px rgba(0, 0, 0, .6); }
+.team-chip {
+  display: flex; align-items: center; gap: .5vw; padding: .5vh 1.1vw .5vh .5vw; border-radius: 999px;
+  border: 3px solid transparent;
+  background: linear-gradient(180deg, #FFFDF4, #EFE3C8) padding-box, var(--gold-frame) border-box;
+  font-size: 1.3vw; font-weight: 700; box-shadow: 0 4px 0 #6E1A16, 0 10px 18px rgba(0, 0, 0, .45); transition: opacity .3s;
+}
+.team-chip svg { width: 2.8vw; height: 2.8vw; }
+.team-chip.idle { opacity: .5; }
 .team-chip .cnt { color: var(--ink-light); font-weight: 400; }
 .cards-grid { display: grid; gap: 1vw; justify-content: center; align-content: center; grid-template-columns: repeat(8, 10vw); perspective: 1600px; }
 .dcard { position: relative; transform-style: preserve-3d; transition: opacity .4s; }
 .dcard > svg { width: 100%; height: auto; display: block; }
-.dcard.taken > svg.card { opacity: .55; }
-.dcard .stamp svg { filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.dcard.taken > svg.card { opacity: .5; }
+.dcard .stamp svg { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
 
-.overlay-stage { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: radial-gradient(circle, #F6F0E1 0%, #ECE1C8 62%, #C9B68E 100%); }
-.overlay-stage::before { content: ''; position: absolute; inset: 2.4vh 1.6vw; border: 2px solid rgba(201,162,74,.55); border-radius: 22px; box-shadow: 0 0 0 6px rgba(255,253,247,.35) inset, 0 0 0 1px rgba(155,34,38,.18); pointer-events: none; }
-.overlay-title { font-size: 3.2vw; font-weight: 900; letter-spacing: .35em; color: var(--lacquer); text-align: center; margin-bottom: 3vh; }
+/* 擲筊：深色廳堂、中央一束暖光、燙金外框 */
+.overlay-stage {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+  background: radial-gradient(ellipse 60% 55% at 50% 56%, #7A3A24 0%, #3A1612 45%, #120807 100%);
+}
+.overlay-stage::before {
+  content: ''; position: absolute; inset: 2.6vh 1.8vw; border-radius: 20px; pointer-events: none;
+  border: 3px solid transparent;
+  background: var(--gold-frame) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  opacity: .8;
+}
+.overlay-title { font-family: var(--font-title); font-size: 3.4vw; font-weight: 700; letter-spacing: .3em; text-align: center; margin-bottom: 4vh; }
 .toss-row { display: flex; gap: 6vw; justify-content: center; align-items: flex-end; perspective: 900px; }
-.toss-cell { display: flex; flex-direction: column; align-items: center; gap: 2vh; min-width: 18vw; }
-.toss-label { font-size: 2.4vw; font-weight: 900; letter-spacing: .2em; }
-.toss-pair { display: flex; gap: 1vw; height: 12vw; align-items: flex-end; transform-style: preserve-3d; }
+.toss-cell { display: flex; flex-direction: column; align-items: center; gap: 2.4vh; min-width: 18vw; }
+.toss-label { font-size: 2.2vw; font-weight: 900; letter-spacing: .2em; color: #FFF3D0; text-shadow: 0 3px 0 #6E1A16, 0 8px 16px rgba(0, 0, 0, .6); }
+.toss-pair { display: flex; gap: 1vw; height: 12vw; align-items: flex-end; transform-style: preserve-3d; filter: drop-shadow(0 14px 10px rgba(0, 0, 0, .55)); }
 .toss-piece { width: 9vw; height: auto; }
-.toss-result { width: 8vw; height: 8vw; }
+.toss-result {
+  width: 9vw; height: 9vw; padding: .9vw; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #FFFDF4, #E6D7B6);
+  box-shadow: 0 0 0 4px #C9A24A, 0 0 0 7px #6E1A16, 0 12px 24px rgba(0, 0, 0, .6);
+}
 .toss-result svg { width: 100%; height: 100%; }
 
-.finale-board { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 1.6vw; width: 100%; max-width: 96vw; }
-.finale-team { text-align: center; background: rgba(255,253,247,.7); border-radius: 18px; padding: 1.4vh .8vw; border: 1px solid rgba(201,162,74,.6); box-shadow: var(--shadow-2); }
+/* 揭曉 */
+.finale-board { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 1.8vw; width: 100%; perspective: 1400px; }
+.finale-team {
+  text-align: center; border-radius: 18px; padding: 1.6vh .9vw;
+  border: 4px solid transparent;
+  background: linear-gradient(165deg, #FFFDF4 0%, #F4EADA 60%, #E6D7B6 100%) padding-box, var(--gold-frame) border-box;
+  box-shadow: 0 6px 0 #6E1A16, 0 9px 0 #3A0B0A, 0 24px 40px rgba(0, 0, 0, .55);
+}
 .finale-badge { width: 7vw; height: 7vw; }
-.finale-team h3 { font-size: 1.8vw; margin: .4vh 0 1vh; color: var(--lacquer); letter-spacing: .3em; }
-.finale-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6vw; perspective: 1000px; }
+.finale-team h3 { font-family: var(--font-title); font-size: 1.9vw; margin: .4vh 0 .6vh; color: var(--lacquer); letter-spacing: .3em; }
+.finale-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7vw; perspective: 1000px; }
 .finale-slot { position: relative; aspect-ratio: 300 / 160; transform-style: preserve-3d; }
 .finale-slot > * { position: absolute; inset: 0; backface-visibility: hidden; }
 .finale-back { width: 100%; height: 100%; object-fit: cover; }
 .finale-slot svg.card-back { width: 100%; height: 100%; }
 .finale-name {
-  display: grid; place-items: center; font-size: 1.7vw; font-weight: 900; letter-spacing: .1em;
-  border-radius: 10px; background: linear-gradient(165deg, #FFFDF6, var(--paper-deep)); border: 1.5px solid var(--gold);
-  box-shadow: 0 3px 0 #B7A47E, 0 8px 16px rgba(44,44,42,.2);
+  display: grid; place-items: center; font-size: 1.7vw; font-weight: 900; letter-spacing: .1em; color: var(--ink);
+  border-radius: 10px; background: linear-gradient(165deg, #FFFDF6, #EADCBE);
+  border: 2px solid var(--gold);
+  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #8A6A25, 0 8px 14px rgba(44, 44, 42, .3);
 }
-.finale-captain { font-size: 1.3vw; color: var(--ink-light); margin-bottom: .8vh; }
-.corner-code { position: fixed; right: 1.4vw; bottom: 1.2vh; font-size: 1.1vw; color: var(--ink-light); letter-spacing: .2em; z-index: 6; }
+.finale-captain { font-size: 1.3vw; color: var(--ink-light); margin-bottom: 1vh; }
+.corner-code { position: fixed; right: 1.4vw; bottom: 1.2vh; font-size: 1.1vw; color: var(--fg-muted); letter-spacing: .2em; z-index: 6; }

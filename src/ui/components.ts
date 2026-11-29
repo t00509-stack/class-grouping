@@ -1,5 +1,6 @@
 import './theme.css';
-import { paperBackground } from '../art/paper';
+import { sceneBackground } from '../art/scene';
+import { palaceEave, lantern, EAVE_H } from '../art/palace';
 import { mulberry32 } from '../core/rng';
 
 type Child = Node | string | null | undefined | false;
@@ -37,10 +38,43 @@ export function toast(msg: string, ms = 2600): void {
   toastTimer = setTimeout(() => toastEl?.classList.remove('show'), ms);
 }
 
-/** 宣紙背景（每頁共用） */
+/** 夜色山水背景（每頁共用） */
 export function installPaper(seed = 7): void {
   if (document.querySelector('.paper-bg')) return;
-  document.body.prepend(paperBackground(1920, 1080, mulberry32(seed)));
+  document.body.prepend(sceneBackground(1920, 1080, mulberry32(seed)));
+}
+
+/**
+ * 宮殿框景：上方屋簷、兩側朱紅柱子、兩盞會輕輕擺動的宮燈。
+ * 屋簷依螢幕寬度重畫，瓦片不會被拉扁。
+ */
+export function installPalace(opts: { pillars?: boolean } = {}): void {
+  if (document.querySelector('.palace')) return;
+  const frame = h('div', { class: `palace${opts.pillars ? ' with-pillars' : ''}`, 'aria-hidden': 'true' });
+  const eaveBox = h('div', { class: 'eave-box' });
+  frame.appendChild(eaveBox);
+  if (opts.pillars) frame.append(h('div', { class: 'pillar left' }), h('div', { class: 'pillar right' }));
+  for (const side of ['left', 'right']) {
+    const l = h('div', { class: `lantern-wrap ${side}` });
+    l.appendChild(lantern());
+    frame.appendChild(l);
+  }
+  document.body.appendChild(frame);
+  document.body.classList.add('has-palace');
+  let lastW = 0;
+  const draw = () => {
+    const w = eaveBox.clientWidth || window.innerWidth;
+    const hpx = eaveBox.clientHeight || 1;
+    const vw = Math.round((EAVE_H * w) / hpx);
+    if (Math.abs(vw - lastW) < 4) return;
+    lastW = vw;
+    clear(eaveBox);
+    eaveBox.appendChild(palaceEave(vw));
+  };
+  draw();
+  requestAnimationFrame(draw);
+  let t: ReturnType<typeof setTimeout> | undefined;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); });
 }
 
 export function roomCodeFromUrl(): string | null {

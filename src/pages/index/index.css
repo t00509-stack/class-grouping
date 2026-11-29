@@ -1,0 +1,6 @@
+.hero-badges { display: flex; justify-content: center; gap: clamp(6px, 2vw, 22px); margin: 10px 0 26px; }
+.hero-badges > div { width: clamp(64px, 19vw, 150px); }
+.hero-badges svg { width: 100%; height: auto; display: block; }
+.hero-title { font-size: clamp(2.4rem, 10vw, 4.6rem); letter-spacing: .28em; margin: 0; padding-left: .28em; line-height: 1.25; }
+.plaque-seal { width: clamp(44px, 9vw, 70px); height: auto; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
+.hero-sub { color: var(--fg-muted); letter-spacing: .5em; margin: 22px 0 6px; font-size: 1.05rem; }
