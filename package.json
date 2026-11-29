@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run --exclude tests/firebase/**",
-    "test:rules": "firebase emulators:exec --only database,auth --project demo-class-grouping \"vitest run tests/firebase\""
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only database,auth --project demo-class-grouping \"vitest run --config vitest.rules.config.ts\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
