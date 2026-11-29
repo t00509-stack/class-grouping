@@ -38,6 +38,7 @@ export interface RoomSettings {
   size?: number; // 意願配對：每組人數
   count?: number; // 意願配對：組數
   captainCount?: number; // 隊長選秀：隊長人數 N
+  bindFriends?: boolean; // 隊長選秀：互選的同學先綁在一起
   questionIds?: string[]; // 本次問卷題目
   questions?: unknown[]; // 本次問卷題目（完整內容，學生頁直接讀取）
 }
@@ -50,12 +51,28 @@ export interface Submission {
   byTeacher?: boolean;
 }
 
-export interface PublicCard { id: string; number: number; lines: { prompt: string; answer: string }[]; typeTitle: string | null }
+export interface PublicCard {
+  id: string;
+  number: number;
+  lines: { prompt: string; answer: string }[];
+  typeTitle: string | null;
+  /** 雙人卡：互選的兩位同學合成一張，第二位的卡面放在 lines2 */
+  size?: number;
+  lines2?: { prompt: string; answer: string }[];
+  typeTitle2?: string | null;
+}
 export interface PublicGroup { emblem: Emblem; label: string; members: string[] }
 
 export type Scene = 'waiting' | 'collecting' | 'groups' | 'captains' | 'draftBoard' | 'contest' | 'finale';
 
-export interface PublicDraftTeam { emblem: Emblem; captainName: string; cardIds: string[]; cap: number }
+export interface PublicDraftTeam {
+  emblem: Emblem;
+  captainName: string;
+  cardIds: string[];
+  cap: number;
+  people?: number; // 目前人數（含隊長、隊長隊友）
+  total?: number; // 這一隊最後的人數
+}
 export interface PublicDraft {
   round: number;
   phase: 'picking' | 'done';
@@ -84,7 +101,7 @@ export interface PublicState {
 
 export interface PrivateState {
   counts?: Record<StudentId, number>;
-  cardOwner?: Record<string, StudentId>;
+  cardOwner?: Record<string, StudentId | StudentId[]>;
   matchDraft?: { groups: StudentId[][]; units: StudentId[][]; needsReview: StudentId[] };
   absent?: StudentId[];
   hidden?: string[];

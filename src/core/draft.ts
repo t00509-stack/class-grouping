@@ -3,7 +3,8 @@ import { groupSizes } from './groupSizes';
 import { resolveContest, type Toss } from './jiaobei';
 import { shuffle } from './rng';
 
-export interface Team { captain: StudentId; emblem: Emblem; cards: string[]; cap: number }
+/** cap：隊長和隊長隊友以外，還能放幾個人（雙人卡算 2 人） */
+export interface Team { captain: StudentId; emblem: Emblem; cards: string[]; cap: number; mates?: StudentId[] }
 export interface DraftState {
   round: number;
   teams: Team[];
@@ -11,6 +12,11 @@ export interface DraftState {
   picks: Record<number, string>; // teamIdx → 本輪暗選
   doneThisRound: number[]; // 本輪已拿到卡或被跳過的隊
   phase: 'picking' | 'done';
+  sizes?: Record<string, number>; // 雙人卡 → 2；沒列出的是單人卡
+}
+export interface DraftOptions {
+  sizes?: Record<string, number>;
+  mates?: Record<StudentId, StudentId[]>; // 選卡前就跟隊長同隊的隊友
 }
 export interface Resolution {
   assigned: { team: number; card: string }[];
@@ -20,24 +26,67 @@ export interface Resolution {
 
 const clone = (s: DraftState): DraftState => ({
   ...s,
-  teams: s.teams.map((t) => ({ ...t, cards: [...t.cards] })),
+  teams: s.teams.map((t) => ({ ...t, cards: [...t.cards], ...(t.mates ? { mates: [...t.mates] } : {}) })),
   remaining: [...s.remaining],
   picks: { ...s.picks },
   doneThisRound: [...s.doneThisRound],
 });
 
-export function createDraft(captains: StudentId[], cardIds: string[], rng: Rng): DraftState {
+export const cardSize = (s: Pick<DraftState, 'sizes'>, card: string): number => s.sizes?.[card] ?? 1;
+const used = (s: DraftState, team: number): number => s.teams[team].cards.reduce((a, c) => a + cardSize(s, c), 0);
+/** 這一隊目前的人數（隊長＋隊長隊友＋已拿到的卡） */
+export const teamPeople = (s: DraftState, team: number): number => 1 + (s.teams[team].mates?.length ?? 0) + used(s, team);
+export const roomLeft = (s: DraftState, team: number): number => s.teams[team].cap - used(s, team);
+
+/**
+ * 這一隊拿走一張 size 人的卡之後，剩下的卡還能不能剛好放完。
+ * rooms：各隊空位；remaining：所有還沒被拿走的卡的人數（包含這一張）。
+ * 只有單人卡與雙人卡時，雙人卡張數 ≤ Σ floor(空位/2) 就一定放得完。
+ */
+export function canFit(rooms: number[], remaining: number[], team: number, size: number): boolean {
+  if (size > (rooms[team] ?? 0)) return false;
+  const r = rooms.map((x, i) => (i === team ? x - size : x));
+  const rest = [...remaining];
+  const at = rest.indexOf(size);
+  if (at >= 0) rest.splice(at, 1);
+  const pairs = rest.filter((x) => x >= 2).length;
+  return pairs <= r.reduce((a, x) => a + Math.max(0, Math.floor(x / 2)), 0);
+}
+
+export function fits(s: DraftState, team: number, card: string): boolean {
+  if (!s.remaining.includes(card)) return false;
+  return canFit(s.teams.map((_, i) => roomLeft(s, i)), s.remaining.map((c) => cardSize(s, c)), team, cardSize(s, card));
+}
+
+export function createDraft(captains: StudentId[], cardIds: string[], rng: Rng, opts: DraftOptions = {}): DraftState {
   if (captains.length === 0) throw new Error('至少需要一位隊長');
   if (captains.length > EMBLEMS.length) throw new Error(`隊長最多 ${EMBLEMS.length} 位`);
-  const totals = groupSizes(captains.length + cardIds.length, { by: 'count', count: captains.length });
-  const caps = shuffle(totals.map((t) => t - 1), rng);
+  const sizes: Record<string, number> = {};
+  for (const c of cardIds) if ((opts.sizes?.[c] ?? 1) > 1) sizes[c] = opts.sizes![c];
+  const mateCount = (c: StudentId) => opts.mates?.[c]?.length ?? 0;
+  const people = captains.length + captains.reduce((a, c) => a + mateCount(c), 0) + cardIds.reduce((a, c) => a + (sizes[c] ?? 1), 0);
+  const totals = groupSizes(people, { by: 'count', count: captains.length });
+  const pairs = Object.keys(sizes).length;
+  // 隨機分配各隊人數；確認雙人卡放得下（一般情況第一次就成立）
+  let caps: number[] = [];
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const order = shuffle(totals, rng);
+    caps = captains.map((c, i) => order[i] - 1 - mateCount(c));
+    if (caps.every((x) => x >= 0) && pairs <= caps.reduce((a, x) => a + Math.floor(x / 2), 0)) break;
+    caps = [];
+  }
+  if (!caps.length) throw new Error('綁在一起的同學太多，沒辦法平均分隊；請減少綁定');
   return {
     round: 1,
-    teams: captains.map((captain, i) => ({ captain, emblem: EMBLEMS[i], cards: [], cap: caps[i] })),
+    teams: captains.map((captain, i) => ({
+      captain, emblem: EMBLEMS[i], cards: [], cap: caps[i],
+      ...(mateCount(captain) ? { mates: [...opts.mates![captain]] } : {}),
+    })),
     remaining: [...cardIds],
     picks: {},
     doneThisRound: [],
     phase: cardIds.length === 0 ? 'done' : 'picking',
+    ...(pairs ? { sizes } : {}),
   };
 }
 
@@ -45,7 +94,7 @@ export function createDraft(captains: StudentId[], cardIds: string[], rng: Rng):
 export function awaiting(s: DraftState): number[] {
   if (s.phase !== 'picking') return [];
   return s.teams
-    .map((t, i) => (t.cards.length < t.cap && !s.doneThisRound.includes(i) ? i : -1))
+    .map((_, i) => (roomLeft(s, i) > 0 && !s.doneThisRound.includes(i) ? i : -1))
     .filter((i) => i >= 0);
 }
 
@@ -53,6 +102,7 @@ export function submitPick(s: DraftState, team: number, card: string): DraftStat
   if (s.phase !== 'picking') throw new Error('選卡已結束');
   if (!s.remaining.includes(card)) throw new Error('這張卡已經被選走了');
   if (!awaiting(s).includes(team)) throw new Error('這一隊本輪不需要選卡');
+  if (!fits(s, team, card)) throw new Error('這張卡現在放不進你的隊伍，請換一張');
   const n = clone(s);
   n.picks[team] = card;
   return n;
@@ -74,15 +124,20 @@ function give(s: DraftState, team: number, card: string) {
   s.remaining = s.remaining.filter((c) => c !== card);
 }
 
-/** 天命分配：把剩下的卡隨機分給人數最少、未滿員的隊伍 */
+/** 天命分配：雙人卡先放進空位最多的隊，單人卡再隨機分給人數最少、未滿員的隊 */
 function dealDestiny(s: DraftState, rng: Rng): { team: number; card: string }[] {
   const out: { team: number; card: string }[] = [];
-  for (const card of shuffle(s.remaining, rng)) {
-    const open = s.teams.map((_, i) => i).filter((i) => s.teams[i].cards.length < s.teams[i].cap);
-    const pool = open.length ? open : s.teams.map((_, i) => i);
-    const min = Math.min(...pool.map((i) => s.teams[i].cards.length));
-    const fewest = pool.filter((i) => s.teams[i].cards.length === min);
-    const team = fewest[Math.floor(rng() * fewest.length)];
+  const shuffled = shuffle(s.remaining, rng);
+  const ordered = [...shuffled.filter((c) => cardSize(s, c) > 1), ...shuffled.filter((c) => cardSize(s, c) <= 1)];
+  for (const card of ordered) {
+    const size = cardSize(s, card);
+    const all = s.teams.map((_, i) => i);
+    const open = all.filter((i) => roomLeft(s, i) >= size);
+    const pool = open.length ? open : all;
+    const key = (i: number) => (size > 1 ? -roomLeft(s, i) : teamPeople(s, i));
+    const best = Math.min(...pool.map(key));
+    const ties = pool.filter((i) => key(i) === best);
+    const team = ties[Math.floor(rng() * ties.length)];
     give(s, team, card);
     out.push({ team, card });
   }
@@ -102,7 +157,10 @@ export function resolve(s: DraftState, rng: Rng): { state: DraftState; resolutio
     if (c === undefined || !n.remaining.includes(c)) continue;
     byCard.set(c, [...(byCard.get(c) ?? []), t]);
   }
-  for (const [card, teams] of byCard) {
+  for (const [card, wanted] of byCard) {
+    // 前面亮牌的結果可能讓這張卡放不進某隊（雙人卡），那一隊要重選
+    const teams = wanted.filter((t) => fits(n, t, card));
+    if (teams.length === 0) continue;
     let winner = teams[0];
     if (teams.length > 1) {
       const r = resolveContest(teams.map(String), rng);

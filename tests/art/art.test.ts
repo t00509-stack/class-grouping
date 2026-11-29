@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { plant, emblemBadge, seal, cardFace, cardBack, jiaobeiPiece, paperBackground, chineseNumber } from '../../src/art';
+import { plant, emblemBadge, seal, cardFace, pairCardFace, cardArt, cardBack, jiaobeiPiece, paperBackground, chineseNumber } from '../../src/art';
 import { EMBLEMS } from '../../src/core/types';
 import { mulberry32 } from '../../src/core/rng';
 
@@ -26,6 +26,20 @@ describe('art', () => {
     const ids = (s: SVGSVGElement) => [...s.querySelectorAll('[id]')].map((n) => n.id);
     const overlap = ids(a).filter((x) => ids(b).includes(x));
     expect(overlap).toEqual([]);
+  });
+  it('pairCardFace shows both friends\' answers, marked as a pair, no names', () => {
+    const a = { lines: [{ prompt: '我擅長的事', answer: '打籃球' }], typeTitle: '梅・熱血先鋒' };
+    const b = { lines: [{ prompt: '我擅長的事', answer: '唱歌' }], typeTitle: null };
+    const s = pairCardFace(a, b, 12);
+    const text = s.textContent ?? '';
+    expect(text).toContain('打籃球');
+    expect(text).toContain('唱歌');
+    expect(text).toContain('梅・熱血先鋒');
+    expect(text).toContain('雙');
+    expect(s.getAttribute('aria-label')).toContain('雙人卡');
+    expect(s.innerHTML).not.toMatch(/姓名/);
+    expect(cardArt({ number: 3, lines: a.lines, typeTitle: null, size: 2, lines2: b.lines }).classList.contains('card-pair')).toBe(true);
+    expect(cardArt({ number: 3, lines: a.lines, typeTitle: null }).classList.contains('card-pair')).toBe(false);
   });
   it('cardFace renders all lines and no student name field', () => {
     const face = { lines: [{ prompt: '我擅長的事', answer: '畫畫設計' }, { prompt: '最喜歡的科目', answer: '自然' }], typeTitle: '竹・沉穩軍師' };

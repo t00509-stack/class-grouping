@@ -1,22 +1,25 @@
 import { h, clear, toast, sortSeat, errorText, confirmDialog } from '../../ui/components';
 import { tallyVotes, replaceCaptain, type Tally } from '../../core/voting';
 import { breakTie } from '../../core/jiaobei';
-import { createDraft, awaiting, submitPick, skipTeam, allPicked, resolve, type DraftState } from '../../core/draft';
+import { createDraft, awaiting, submitPick, skipTeam, allPicked, resolve, fits, roomLeft, teamPeople, type DraftState } from '../../core/draft';
+import { bindFriends, type Binding } from '../../core/binding';
 import { buildCardFace } from '../../core/quiz';
-import { defaultRng, shuffle } from '../../core/rng';
+import { defaultRng, shuffle, mulberry32 } from '../../core/rng';
 import { EMBLEMS, type StudentId } from '../../core/types';
 import { DEFAULT_QUESTIONS, type Question } from '../../data/questionBank';
 import { watch, patchPath, writePath, readPath, publish, submitOnBehalf, endRoom, commitIfSeq } from '../../firebase/room';
 import { paths, type RoomMeta, type Submission, type PublicCard, type PublicState } from '../../firebase/schema';
-import { emblemBadge, cardFace } from '../../art';
-import { toPublicDraft, buildReveal } from './publicView';
+import { emblemBadge, cardFace, cardArt } from '../../art';
+import { toPublicDraft, buildReveal, teamMembers } from './publicView';
 import { quizEditor } from '../student/quizForm';
 import { confirmEnd, type RemoteContext } from './context';
 
 interface DraftPrivate {
   elected?: StudentId[];
   captainsPublished?: boolean;
-  cardOwner?: Record<string, StudentId>;
+  cardOwner?: Record<string, StudentId | StudentId[]>;
+  /** 老師拆開的綁定（"a|b"），只在遙控頁看得到 */
+  unbound?: string[];
   /** 選卡狀態＋版本號；只透過 commitIfSeq 寫入，兩台遙控同時開也只有一台會成功 */
   draft?: { seq: number; state: DraftState };
   hidden?: string[];
@@ -27,13 +30,18 @@ interface DraftPrivate {
 function normalizeDraft(s: DraftState): DraftState {
   return {
     round: s.round ?? 1,
-    teams: (s.teams ?? []).map((t) => ({ ...t, cards: t.cards ?? [] })),
+    teams: (s.teams ?? []).map((t) => ({ ...t, cards: t.cards ?? [], ...(t.mates?.length ? { mates: t.mates } : {}) })),
     remaining: s.remaining ?? [],
     picks: s.picks ?? {},
     doneThisRound: s.doneThisRound ?? [],
     phase: s.phase ?? 'picking',
+    ...(s.sizes ? { sizes: s.sizes } : {}),
   };
 }
+
+/** 綁定用固定種子：老師預覽看到的，就是開始選卡時真正的綁定 */
+const seedOf = (code: string) => [...code].reduce((a, ch) => (Math.imul(a, 31) + ch.charCodeAt(0)) >>> 0, 7);
+const bindKey = (a: StudentId, b: StudentId) => [a, b].sort().join('|');
 
 const randomId = () => Math.floor(defaultRng() * 36 ** 8).toString(36).padStart(8, '0');
 
@@ -55,6 +63,22 @@ export function mountDraft(ctx: RemoteContext): void {
   const savePriv = (patch: Partial<DraftPrivate>) => { priv = { ...priv, ...patch }; return patchPath(paths.private(code), patch as Record<string, unknown>); };
   const nameOf = (sid: StudentId) => roster[sid] ?? sid;
   const captainsList = (): StudentId[] => (priv.elected ?? []).filter(Boolean);
+  const playersList = (): StudentId[] => present.filter((s) => !captainsList().includes(s));
+
+  /** 互選綁定（老師拆開的不算）；沒開啟綁定時是空的 */
+  function currentBinding(): Binding {
+    if (!meta.settings?.bindFriends) return { captainMates: {}, pairs: [] };
+    const unbound = new Set(priv.unbound ?? []);
+    const prefs: Record<StudentId, StudentId[]> = {};
+    for (const sid of present) prefs[sid] = subs[sid]?.prefs ?? [];
+    // 被拆開的兩人，彼此的志願先拿掉，才不會又被綁回去
+    for (const key of unbound) {
+      const [a, b] = key.split('|');
+      if (prefs[a]) prefs[a] = prefs[a].filter((x) => x !== b);
+      if (prefs[b]) prefs[b] = prefs[b].filter((x) => x !== a);
+    }
+    return bindFriends(captainsList(), playersList(), prefs, mulberry32(seedOf(code)));
+  }
 
   readPath<DraftPrivate>(paths.private(code)).then((p) => {
     priv = p ?? {};
@@ -106,13 +130,17 @@ export function mountDraft(ctx: RemoteContext): void {
     const preview = h('p', { class: 'muted' });
     const upd = () => { const n = Number(sel.value); preview.textContent = `${present.length} 人分 ${n} 隊，每隊約 ${Math.floor(present.length / n)}～${Math.ceil(present.length / n)} 人。隊徽依序：${EMBLEMS.slice(0, n).join('、')}`; };
     sel.addEventListener('change', upd); upd();
+    const bind = h('input', { type: 'checkbox', checked: true }) as HTMLInputElement;
     view.appendChild(h('section', { class: 'panel' },
       h('h2', {}, '隊長選秀・設定'),
       sel, preview,
+      h('label', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start', marginTop: '10px' } }, bind,
+        h('span', {}, '互選的好朋友先綁在一起',
+          h('span', { class: 'muted', style: { display: 'block', fontWeight: '400', fontSize: '.9rem' } }, '填問卷時大家（包含隊長）也填「想和誰當隊友」。跟隊長互選的同學直接加入隊長那一隊；其他互選的兩人合成一張雙人卡，讓隊長一次選走。'))),
       h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
         h('button', {
           class: 'btn gold', onclick: async () => {
-            await patchPath(paths.meta(code), { phase: 'vote', settings: { captainCount: Number(sel.value) } });
+            await patchPath(paths.meta(code), { phase: 'vote', settings: { captainCount: Number(sel.value), bindFriends: bind.checked } });
             await publish(code, { scene: 'collecting', title: '投票選隊長', submittedCount: 0, totalCount: present.length });
           },
         }, '開始投票'),
@@ -266,6 +294,7 @@ export function mountDraft(ctx: RemoteContext): void {
     }
     view.appendChild(h('section', { class: 'panel' },
       h('div', { class: 'row' }, h('h2', { class: 'grow' }, '神祕卡牌問卷'), h('span', { class: 'stat' }, `${done.length}/${players.length}`)),
+      bindingPanel(),
       missing.length ? h('div', {}, h('h3', {}, '還沒送出（點名字代填）'), h('div', { class: 'row' }, ...missing.map((sid) => h('button', { class: 'chip', onclick: () => proxyQuiz(sid, questions) }, `${nameOf(sid)}・代填`)))) : h('p', { class: 'ok' }, '全部都送出了！'),
       h('p', { class: 'muted' }, '下面是卡面預覽（只有你看得到名字）。答案太容易被認出來的，可以勾選隱藏。沒送出的同學也會有一張卡（只有編號）。'),
       preview,
@@ -273,6 +302,30 @@ export function mountDraft(ctx: RemoteContext): void {
         h('button', { class: 'btn gold', onclick: startDraft }, '產生卡牌，開始選卡'),
       ),
     ));
+  }
+
+  /** 綁定預覽（只有老師看得到）：可以拆開不適合的組合 */
+  function bindingPanel(): HTMLElement | null {
+    if (!meta.settings?.bindFriends) return null;
+    const b = currentBinding();
+    const filled = present.filter((sid) => subs[sid]?.prefs?.length).length;
+    const unbound = new Set(priv.unbound ?? []);
+    const split = (a: StudentId, c: StudentId) => h('button', {
+      class: 'btn secondary small', onclick: async () => { unbound.add(bindKey(a, c)); await savePriv({ unbound: [...unbound] }); render(); },
+    }, '拆開');
+    const caps = captainsList();
+    const mateRows = caps.filter((c) => b.captainMates[c]).map((c) => h('div', { class: 'bind-row' },
+      emblemBadge(EMBLEMS[caps.indexOf(c)]), h('span', { class: 'grow' }, `${nameOf(c)}（隊長）＋ ${nameOf(b.captainMates[c])}`), split(c, b.captainMates[c])));
+    const pairRows = b.pairs.map(([x, y]) => h('div', { class: 'bind-row' },
+      h('span', { class: 'pair-tag' }, '雙人卡'), h('span', { class: 'grow' }, `${nameOf(x)} ＋ ${nameOf(y)}`), split(x, y)));
+    return h('div', { class: 'bind-box' },
+      h('div', { class: 'row' }, h('h3', { class: 'grow', style: { margin: '0' } }, '互選綁定（只有你看得到）'), h('span', { class: 'muted' }, `${filled}/${present.length} 人填了隊友志願`)),
+      mateRows.length || pairRows.length
+        ? h('div', {}, ...mateRows, ...pairRows)
+        : h('p', { class: 'muted' }, '目前還沒有互相選擇的同學。'),
+      unbound.size ? h('button', { class: 'btn secondary small', onclick: async () => { await savePriv({ unbound: [] }); render(); } }, `恢復拆開的 ${unbound.size} 組`) : null,
+      h('p', { class: 'muted', style: { fontSize: '.85rem' } }, '每位隊長最多帶一位隊友；雙人卡的數量會自動控制在各隊放得下的範圍。'),
+    );
   }
 
   function proxyQuiz(sid: StudentId, questions: Question[]) {
@@ -293,17 +346,31 @@ export function mountDraft(ctx: RemoteContext): void {
     if (!(await confirmDialog('產生卡牌後就不能再改問卷了，確定開始選卡？', '開始選卡'))) return;
     try {
       const questions = (meta.settings?.questions ?? []) as Question[];
-      const players = present.filter((s) => !captainsList().includes(s));
+      const players = playersList();
       const hidden = new Set(priv.hidden ?? []);
-      const cardOwner: Record<string, StudentId> = {};
-      const cards: PublicCard[] = shuffle(players, defaultRng).map((sid, i) => {
-        const id = randomId() + i.toString(36);
-        cardOwner[id] = sid;
+      const binding = currentBinding();
+      const mates: Record<StudentId, StudentId[]> = {};
+      for (const [c, m] of Object.entries(binding.captainMates)) mates[c] = [m];
+      const bound = new Set([...Object.values(binding.captainMates), ...binding.pairs.flat()]);
+      // 每張卡背後的同學：單人一位、雙人卡兩位
+      const units: StudentId[][] = [...players.filter((s) => !bound.has(s)).map((s) => [s]), ...binding.pairs];
+      const faceOf = (sid: StudentId) => {
         const hiddenFor = questions.filter((q) => hidden.has(`${sid}:${q.id}`)).map((q) => q.id);
-        const face = buildCardFace(questions, subs[sid]?.answers ?? {}, hiddenFor, defaultRng);
-        return { id, number: i + 1, lines: face.lines, typeTitle: face.typeTitle };
+        return buildCardFace(questions, subs[sid]?.answers ?? {}, hiddenFor, defaultRng);
+      };
+      const cardOwner: Record<string, StudentId | StudentId[]> = {};
+      const sizes: Record<string, number> = {};
+      const cards: PublicCard[] = shuffle(units, defaultRng).map((unit, i) => {
+        const id = randomId() + i.toString(36);
+        const [a, b] = shuffle(unit, defaultRng);
+        const fa = faceOf(a);
+        cardOwner[id] = b ? [a, b] : a;
+        if (!b) return { id, number: i + 1, lines: fa.lines, typeTitle: fa.typeTitle };
+        sizes[id] = 2;
+        const fb = faceOf(b);
+        return { id, number: i + 1, lines: fa.lines, typeTitle: fa.typeTitle, size: 2, lines2: fb.lines, typeTitle2: fb.typeTitle };
       });
-      const state = createDraft(captainsList(), cards.map((c) => c.id), defaultRng);
+      const state = createDraft(captainsList(), cards.map((c) => c.id), defaultRng, { sizes, mates });
       await savePriv({ cardOwner });
       if (!(await commitIfSeq(draftPath, 0, { state }))) { toast('另一台遙控已經開始選卡了'); return; }
       await patchPath(paths.meta(code), { phase: 'drafting' });
@@ -338,7 +405,8 @@ export function mountDraft(ctx: RemoteContext): void {
     let s: DraftState = { ...base, picks: {} };
     for (const t of awaiting(base)) {
       const c = livePicks[String(t)];
-      if (c && base.remaining.includes(c)) s = submitPick(s, t, c);
+      // 放不下的暗選（極少見的時間差）直接忽略，隊長頁會請他重選
+      if (c && fits(base, t, c)) s = submitPick(s, t, c);
     }
     return s;
   }
@@ -386,7 +454,7 @@ export function mountDraft(ctx: RemoteContext): void {
     const boxes = h('div', { class: 'teams-status' });
     base.teams.forEach((t, i) => {
       const status = base.phase === 'done' ? h('span', { class: 'ok' }, '完成')
-        : !wait.has(i) ? h('span', { class: 'muted' }, t.cards.length >= t.cap ? '已滿' : '本輪完成')
+        : !wait.has(i) ? h('span', { class: 'muted' }, roomLeft(base, i) <= 0 ? '已滿' : '本輪完成')
           : s.picks[i] ? h('span', { class: 'ok' }, '已暗選') : h('span', { class: 'wait' }, '選卡中…');
       const actions = base.phase !== 'done' && wait.has(i) && !s.picks[i] ? h('div', { class: 'row', style: { marginTop: '6px' } },
         h('button', { class: 'btn secondary small', onclick: () => proxyPick(i) }, '代選'),
@@ -412,8 +480,8 @@ export function mountDraft(ctx: RemoteContext): void {
         }, '本輪跳過')) : null;
       boxes.appendChild(h('div', { class: 'team-box' },
         h('h3', {}, emblemBadge(t.emblem), `${t.emblem}隊・${nameOf(t.captain)}`),
-        h('div', {}, `${t.cards.length + 1}／${t.cap + 1} 人　`, status),
-        h('div', { class: 'muted', style: { fontSize: '.85rem' } }, t.cards.map((c) => nameOf(priv.cardOwner?.[c] ?? '')).join('、')),
+        h('div', {}, `${teamPeople(base, i)}／${teamPeople(base, i) + roomLeft(base, i)} 人　`, status),
+        h('div', { class: 'muted', style: { fontSize: '.85rem' } }, teamMembers(base, i, priv.cardOwner ?? {}).map(nameOf).join('、')),
         actions));
     });
     view.appendChild(h('section', { class: 'panel' },
@@ -437,7 +505,7 @@ export function mountDraft(ctx: RemoteContext): void {
   async function proxyPick(team: number) {
     const base = dstate()!;
     const cards = await ensureCards();
-    const remaining = cards.filter((c) => base.remaining.includes(c.id)).sort((a, b) => a.number - b.number);
+    const remaining = cards.filter((c) => fits(base, team, c.id)).sort((a, b) => a.number - b.number);
     modal = true;
     clear(view);
     view.appendChild(h('section', { class: 'panel' },
@@ -445,7 +513,7 @@ export function mountDraft(ctx: RemoteContext): void {
       h('div', { class: 'card-preview' }, ...remaining.map((c) => h('button', {
         style: { all: 'unset', cursor: 'pointer' },
         onclick: async () => { modal = false; await writePath(paths.pick(code, base.round, team), c.id); render(); },
-      }, cardFace({ lines: c.lines ?? [], typeTitle: c.typeTitle ?? null }, c.number)))),
+      }, cardArt(c)))),
       h('button', { class: 'btn secondary', onclick: () => { modal = false; render(); } }, '取消'),
     ));
   }

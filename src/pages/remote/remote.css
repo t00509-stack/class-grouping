@@ -49,3 +49,8 @@
 .q-list input[type=checkbox] { width: 22px; height: 22px; flex: none; margin-top: 3px; }
 table.votes { width: 100%; border-collapse: collapse; }
 table.votes td, table.votes th { padding: 6px 8px; border-bottom: 1px dashed #DCCCA8; text-align: left; }
+.bind-box { margin: 10px 0 14px; padding: 12px; border-radius: 12px; background: #FFF8EA; border: 1px dashed #C9A24A; }
+.bind-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dotted #E2D3B0; }
+.bind-row:last-child { border-bottom: 0; }
+.bind-row svg { width: 30px; height: 30px; flex: none; }
+.pair-tag { font-size: .8rem; font-weight: 700; color: #FFF3D0; background: #9B2B27; border-radius: 6px; padding: 2px 8px; flex: none; }

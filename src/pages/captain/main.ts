@@ -3,8 +3,9 @@ import { firebaseConfig, isConfigured } from '../../firebase/config';
 import { initFirebase, signInStudent } from '../../firebase/client';
 import { watch, findMyClaim, writePick, readPath } from '../../firebase/room';
 import { paths, type PublicState, type PublicCard } from '../../firebase/schema';
-import { emblemBadge, cardFace } from '../../art';
+import { emblemBadge, cardArt } from '../../art';
 import { EMBLEMS } from '../../core/types';
+import { canFit } from '../../core/draft';
 import { normalizePublicState } from '../remote/publicView';
 import '../student/student.css';
 import './captain.css';
@@ -44,7 +45,8 @@ async function boot() {
     pickOff?.();
     pickOff = watch<string>(paths.pick(roomCode, round, team), (v) => {
       // 撞卡輸了：老師端會清掉這一隊的暗選，請隊長重選
-      if (!v && myPick && lastSubmitted?.round === round) toast('撞卡了！擲筊沒有擲到，請重新選一張', 4500);
+      // （很少見：前面亮牌後，雙人卡放不下了，也會請隊長重選）
+      if (!v && myPick && lastSubmitted?.round === round) toast('這張沒拿到（撞卡時擲筊沒擲到），請重新選一張', 4500);
       myPick = v;
       draw();
     });
@@ -67,9 +69,10 @@ async function boot() {
     if (!d || pub?.scene !== 'draftBoard') { body.appendChild(panel('等老師開始選卡…', '卡牌準備好後，這裡會出現所有卡。')); return; }
     if (d.phase === 'done') { body.appendChild(panel('選卡完成！', '看大螢幕，等老師揭曉名字吧！')); return; }
     const t = d.teams[team];
-    const mine = (t?.cardIds ?? []).length;
+    const people = t?.people ?? (t?.cardIds ?? []).length + 1;
+    const total = t?.total ?? (t?.cap ?? 0) + 1;
     if (!d.waitingTeams?.includes(team)) {
-      const full = mine >= (t?.cap ?? 0);
+      const full = people >= total;
       body.appendChild(panel(full ? '你的隊伍已經滿了' : '這一輪你已經拿到卡了', full ? '看大螢幕等其他隊伍。' : '等其他隊長選完，下一輪馬上開始。'));
       return;
     }
@@ -84,12 +87,24 @@ async function boot() {
     }
     const taken = new Set(Object.keys(d.taken ?? {}));
     const grid = h('div', { class: 'pick-grid' });
-    for (const c of [...(pub?.cards ?? [])].sort((a, b) => a.number - b.number)) {
-      if (taken.has(c.id)) continue;
-      grid.appendChild(h('button', { 'aria-label': `第${c.number}號卡`, onclick: () => confirmPick(c, d.round) }, face(c)));
+    const left = (pub?.cards ?? []).filter((c) => !taken.has(c.id));
+    // 各隊空位都是公開資訊；放不下的卡（例如只剩 1 格時的雙人卡）先變灰
+    const rooms = d.teams.map((x) => (x.total ?? x.cap + 1) - (x.people ?? (x.cardIds ?? []).length + 1));
+    const sizes = left.map((c) => c.size ?? 1);
+    let hasPair = false;
+    for (const c of [...left].sort((a, b) => a.number - b.number)) {
+      const ok = canFit(rooms, sizes, team, c.size ?? 1);
+      if ((c.size ?? 1) > 1) hasPair = true;
+      grid.appendChild(h('button', {
+        'aria-label': `第${c.number}號${(c.size ?? 1) > 1 ? '雙人' : ''}卡`, class: ok ? '' : 'blocked', disabled: !ok,
+        title: ok ? undefined : '你的隊伍放不下這張卡',
+        onclick: () => confirmPick(c, d.round),
+      }, face(c)));
     }
     body.append(
-      h('div', { class: 'panel' }, h('h2', {}, `第 ${d.round} 輪：暗選一張卡`), h('p', { class: 'muted' }, `你的隊伍：${mine + 1}／${(t?.cap ?? 0) + 1} 人。其他隊長看不到你選哪張。`)),
+      h('div', { class: 'panel' }, h('h2', {}, `第 ${d.round} 輪：暗選一張卡`),
+        h('p', { class: 'muted' }, `你的隊伍：${people}／${total} 人。其他隊長看不到你選哪張。`),
+        hasPair ? h('p', { class: 'muted' }, '雙人卡是互相選擇的好朋友，選一張就一次帶走兩位。灰色的卡是你的隊伍放不下的。') : null),
       grid,
     );
   }
@@ -114,7 +129,7 @@ async function boot() {
   }
 }
 
-const face = (c: PublicCard) => cardFace({ lines: c.lines ?? [], typeTitle: c.typeTitle ?? null }, c.number);
+const face = (c: PublicCard) => cardArt(c);
 const panel = (title: string, text: string) => h('div', { class: 'panel center' }, h('h2', {}, title), h('p', { class: 'muted' }, text));
 
 function message(text: string, extra?: HTMLElement) {

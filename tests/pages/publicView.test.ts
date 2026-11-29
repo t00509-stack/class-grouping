@@ -25,7 +25,7 @@ describe('toPublicGroups', () => {
 });
 
 import { toPublicDraft, buildReveal } from '../../src/pages/remote/publicView';
-import { createDraft, submitPick, resolve, type DraftState } from '../../src/core/draft';
+import { createDraft, submitPick, resolve, awaiting, fits, type DraftState } from '../../src/core/draft';
 import { mulberry32, pick } from '../../src/core/rng';
 
 describe('toPublicDraft / buildReveal', () => {
@@ -94,5 +94,39 @@ describe('normalizers (Firebase drops empty arrays)', () => {
     expect(s.draft!.teams[0].cardIds).toEqual([]);
     expect(s.draft!.waitingTeams).toEqual([]);
     expect(s.cards).toEqual([]);
+  });
+});
+
+describe('pair cards and captain mates', () => {
+  const roster = { '01': '甲', '02': '乙', '03': '丙', '04': '丁', '05': '戊', '06': '己', '07': '庚', '08': '辛' };
+  const cardOwner = { p: ['04', '07'], k1: '05', k2: '06', k3: '08' };
+
+  function finished(): DraftState {
+    const rng = mulberry32(5);
+    let s = createDraft(['01', '02'], ['p', 'k1', 'k2', 'k3'], rng, { sizes: { p: 2 }, mates: { '01': ['03'] } });
+    let guard = 0;
+    while (s.phase !== 'done' && guard++ < 50) {
+      for (const t of awaiting(s)) s = submitPick(s, t, pick(s.remaining.filter((c) => fits(s, t, c)), rng));
+      s = resolve(s, rng).state;
+    }
+    return s;
+  }
+
+  it('public draft counts people (pair = 2, mate included) without exposing the mate', () => {
+    const s = createDraft(['01', '02'], ['p', 'k1', 'k2', 'k3'], mulberry32(1), { sizes: { p: 2 }, mates: { '01': ['03'] } });
+    const pub = toPublicDraft(s, roster, 1);
+    expect(pub.teams.map((t) => t.people)).toEqual([2, 1]);
+    expect(pub.teams.map((t) => t.total)).toEqual([4, 4]);
+    expect(JSON.stringify(pub)).not.toMatch(/"03"|丙|mates/);
+  });
+
+  it('reveal includes the captain mate and both pair members, sorted by seat', () => {
+    const r = buildReveal(finished(), cardOwner, roster);
+    expect(r[0].members.map((m) => m.name)).toContain('丙');
+    const all = r.flatMap((t) => t.members.map((m) => m.name)).sort();
+    expect(all).toEqual(['丙', '丁', '戊', '己', '庚', '辛'].sort());
+    const pairTeam = r.find((t) => t.members.some((m) => m.name === '丁'))!;
+    expect(pairTeam.members.map((m) => m.name)).toContain('庚');
+    expect(r.map((t) => t.members.length + 1)).toEqual([4, 4]);
   });
 });

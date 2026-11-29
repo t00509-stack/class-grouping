@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { h, clear, pageUrl } from '../../ui/components';
-import { emblemBadge, seal, cardFace, cardBack, CARD_W, CARD_H } from '../../art';
+import { emblemBadge, seal, cardArt, cardBack, CARD_W, CARD_H } from '../../art';
 import { fitCardGrid } from './layout';
 import { inkReveal, startPetals, stampSeal, tossJiaobei, finale, play, wait, reducedMotion } from '../../anim';
 import { EMBLEMS, type Emblem } from '../../core/types';
@@ -179,7 +179,7 @@ export class DisplayRenderer {
     });
     const grid = h('div', { class: 'cards-grid' });
     for (const c of [...cards].sort((a, b) => a.number - b.number)) {
-      const el = h('div', { class: 'dcard', 'data-card': c.id }, cardFace({ lines: c.lines ?? [], typeTitle: c.typeTitle ?? null }, c.number));
+      const el = h('div', { class: 'dcard', 'data-card': c.id }, cardArt(c));
       this.cardEls.set(c.id, el);
       grid.appendChild(el);
     }
@@ -216,7 +216,7 @@ export class DisplayRenderer {
       if (!chip) return;
       chip.classList.toggle('idle', d.phase === 'done' || !waitingSet.has(i));
       const cnt = chip.querySelector('.cnt');
-      if (cnt) cnt.textContent = `${(t.cardIds ?? []).length + 1}／${t.cap + 1} 人`;
+      if (cnt) cnt.textContent = `${t.people ?? (t.cardIds ?? []).length + 1}／${t.total ?? t.cap + 1} 人`;
     });
   }
 

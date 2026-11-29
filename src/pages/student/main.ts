@@ -100,10 +100,19 @@ function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, strin
     switch (meta.phase) {
       case 'prefs': cleanup = (await import('./prefsForm')).mountPrefsForm(ctx); break;
       case 'vote': cleanup = (await import('./voteForm')).mountVoteForm(ctx); break;
-      case 'quiz':
-        if (captainTeam !== null) waiting(root, '你是隊長！不用填問卷，等一下用隊長頁選卡。', captainLink(code));
-        else cleanup = (await import('./quizForm')).mountQuizForm(ctx);
+      case 'quiz': {
+        const bind = !!meta.settings?.bindFriends;
+        if (captainTeam !== null) {
+          waiting(root, '你是隊長！不用填問卷，等一下用隊長頁選卡。', captainLink(code));
+          if (bind) cleanup = (await import('./prefsForm')).mountPrefsForm(ctx, { ...FRIENDS, hint: '你和誰「互相選擇」，他就會在選卡前直接加入你的隊伍（最多一位）。只有老師看得到。' });
+          break;
+        }
+        const offs: (() => void)[] = [];
+        if (bind) offs.push((await import('./prefsForm')).mountPrefsForm(ctx, FRIENDS));
+        offs.push((await import('./quizForm')).mountQuizForm(ctx));
+        cleanup = () => offs.forEach((f) => f());
         break;
+      }
       case 'drafting':
         if (captainTeam !== null) waiting(root, '輪到隊長選卡了！', captainLink(code));
         else waiting(root, '隊長們正在暗選卡牌，看大螢幕吧！');
@@ -124,6 +133,13 @@ function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, strin
     if (lastMeta) route(lastMeta);
   });
 }
+
+const FRIENDS = {
+  friends: true,
+  title: '想和誰當隊友？（可以不填）',
+  hint: '和你「互相選擇」的好朋友會綁在一起：變成一張雙人卡讓隊長一起選走，或直接加入隊長的隊伍。越上面越想同隊，只有老師看得到。',
+  button: '送出隊友志願',
+};
 
 function captainLink(code: string): HTMLElement {
   return h('a', { class: 'btn gold', href: pageUrl('captain.html', { room: code }) }, '打開隊長選卡頁');

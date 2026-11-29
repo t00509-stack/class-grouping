@@ -1,4 +1,4 @@
-import { awaiting, type DraftState, type Resolution } from '../../core/draft';
+import { awaiting, teamPeople, roomLeft, type DraftState, type Resolution } from '../../core/draft';
 import type { PublicDraft, PublicState } from '../../firebase/schema';
 import { EMBLEMS, type MatchResult, type StudentId } from '../../core/types';
 import type { PublicGroup } from '../../firebase/schema';
@@ -34,7 +34,10 @@ export function toPublicDraft(
   return {
     round: state.round,
     phase: state.phase,
-    teams: state.teams.map((t) => ({ emblem: t.emblem, captainName: captainNames[t.captain] ?? '', cardIds: [...t.cards], cap: t.cap })),
+    teams: state.teams.map((t, i) => ({
+      emblem: t.emblem, captainName: captainNames[t.captain] ?? '', cardIds: [...t.cards], cap: t.cap,
+      people: teamPeople(state, i), total: teamPeople(state, i) + roomLeft(state, i),
+    })),
     taken,
     waitingTeams: awaiting(state),
     lastReveal: resolution?.assigned ?? [],
@@ -44,20 +47,29 @@ export function toPublicDraft(
   };
 }
 
+/** 一張卡背後是哪幾位同學（雙人卡兩位） */
+export const ownersOf = (cardOwner: Record<string, StudentId | StudentId[]>, cardId: string): StudentId[] => {
+  const o = cardOwner[cardId];
+  return o === undefined ? [] : Array.isArray(o) ? o : [o];
+};
+
+/** 每隊的成員（不含隊長）：隊長隊友＋卡牌主人 */
+export function teamMembers(state: DraftState, team: number, cardOwner: Record<string, StudentId | StudentId[]>): StudentId[] {
+  const t = state.teams[team];
+  return [...(t.mates ?? []), ...t.cards.flatMap((c) => ownersOf(cardOwner, c))];
+}
+
 /** 全部選完後才能產生揭曉名單；每隊依座號排序，不透露被選的先後 */
 export function buildReveal(
   state: DraftState,
-  cardOwner: Record<string, StudentId>,
+  cardOwner: Record<string, StudentId | StudentId[]>,
   roster: Record<StudentId, string>,
 ): NonNullable<PublicState['reveal']> {
   if (state.phase !== 'done') throw new Error('選卡還沒結束，不能揭曉');
-  return state.teams.map((t) => ({
+  return state.teams.map((t, i) => ({
     emblem: t.emblem,
     captainName: roster[t.captain] ?? '',
-    members: t.cards
-      .map((cardId) => ({ cardId, sid: cardOwner[cardId] }))
-      .sort((a, b) => bySeat(a.sid ?? '', b.sid ?? ''))
-      .map(({ sid }) => ({ name: roster[sid] ?? '？' })),
+    members: teamMembers(state, i, cardOwner).sort(bySeat).map((sid) => ({ name: roster[sid] ?? '？' })),
   }));
 }
 
@@ -74,7 +86,10 @@ export function normalizeMatchDraft(d: Partial<MatchResult> | null, groupCount?:
 
 export function normalizePublicState(s: PublicState | null): PublicState {
   const st: PublicState = { ...(s ?? { scene: 'waiting' }) };
-  st.cards = (st.cards ?? []).map((c) => ({ ...c, lines: c.lines ?? [], typeTitle: c.typeTitle ?? null }));
+  st.cards = (st.cards ?? []).map((c) => ({
+    ...c, lines: c.lines ?? [], typeTitle: c.typeTitle ?? null,
+    ...(c.size && c.size > 1 ? { lines2: c.lines2 ?? [], typeTitle2: c.typeTitle2 ?? null } : {}),
+  }));
   if (st.draft) {
     st.draft = {
       ...st.draft,
