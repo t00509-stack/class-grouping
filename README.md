@@ -1,0 +1,58 @@
+# 梅蘭竹菊・班級分組系統
+
+> 沒有人落單，也沒有人被當眾看出是「最後才被挑的」。
+
+國小高年級用的分組網頁，有兩種模式：
+
+- **意願配對**：學生排出想同組的同學（數量不限），系統找出整體最滿意的分法；沒填志願、沒人選的同學會被放進他自己想去的組，只在老師端標示。
+- **隊長選秀**：投票選隊長 → 同學填問卷變成「不寫名字」的神秘卡牌 → 隊長在平板上同時暗選，撞卡就擲筊 → 全部選完才一起揭曉名字。
+
+四種頁面：
+
+| 頁面 | 網址 | 誰用 |
+|---|---|---|
+| 首頁 | `index.html` | 學生輸入房號 |
+| 老師遙控頁 | `remote.html` | 老師的手機／平板（所有私密操作都在這） |
+| 展示頁 | `display.html?room=房號` | 投影，**永遠只顯示可以公開的內容** |
+| 學生頁 | `student.html?room=房號` | 學生填志願、投票、問卷 |
+| 隊長選卡頁 | `captain.html?room=房號` | 隊長暗選卡牌 |
+
+美術全部用程式即時繪製（SVG＋Web Animations），沒有任何外部圖片；系統設定「減少動態效果」時會自動關閉動畫。
+
+## 第一次使用
+
+1. 照 [docs/firebase-setup.md](docs/firebase-setup.md) 建立 Firebase 專案（約 10 分鐘，免費方案）。
+2. 照 [docs/rehearsal-checklist.md](docs/rehearsal-checklist.md) 課前演練一次。
+
+## 開發
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm test             # 單元測試（核心邏輯、美術、動畫、頁面工具）
+npm run test:rules   # 安全規則與房間操作（需要 Java，會自動啟動 Firebase 模擬器）
+npm run build        # 產出 dist/
+```
+
+### 本機模擬器演練（不連真正的 Firebase）
+
+```bash
+npx firebase emulators:start --only auth,database --project demo-class-grouping
+npm run dev
+```
+
+然後在每個網址後面加上 `?emulator=1`，例如 `http://localhost:5173/remote.html?emulator=1`。
+模擬器模式下老師按「使用 Google 登入」會直接以測試帳號登入。
+
+開發用的美術預覽：`http://localhost:5173/art-gallery.html`
+
+## 架構
+
+- `src/core/`：純邏輯（分組大小、志願分數、配對演算法、計票、擲筊、選卡狀態機、心理測驗），全部可用固定亂數種子重現。
+- `src/firebase/`：資料路徑、房間操作；`database.rules.json` 是安全規則。
+- `src/art/`、`src/anim/`：水墨 SVG 產生器與動畫。
+- `src/pages/`：四種頁面。**老師遙控頁是唯一的裁判**，由它執行規則再寫回資料庫，所以不需要 Cloud Functions。
+
+資料保存：結束房間時，問卷答案、志願、票數全部刪除，只把分組結果存到老師帳號底下；超過 24 小時沒結束的房間，下次老師登入時自動清除。
+
+設計文件：[docs/superpowers/specs/2026-11-29-class-grouping-design.md](docs/superpowers/specs/2026-11-29-class-grouping-design.md)
