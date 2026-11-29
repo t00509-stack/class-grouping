@@ -23,6 +23,7 @@ export async function finale(stage: HTMLElement, teams: { emblem: Emblem; names:
       slot.className = 'finale-slot';
       const back = cardBack();
       back.classList.add('finale-back');
+      back.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       const front = document.createElement('div');
       front.className = 'finale-name';
       front.textContent = n;

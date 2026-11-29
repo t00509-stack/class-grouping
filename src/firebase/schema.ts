@@ -51,7 +51,7 @@ export interface Submission {
 }
 
 export interface PublicCard { id: string; number: number; lines: { prompt: string; answer: string }[]; typeTitle: string | null }
-export interface PublicGroup { emblem: Emblem; members: string[] }
+export interface PublicGroup { emblem: Emblem; label: string; members: string[] }
 
 export type Scene = 'waiting' | 'collecting' | 'groups' | 'captains' | 'draftBoard' | 'contest' | 'finale';
 

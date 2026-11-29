@@ -130,3 +130,7 @@ label { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
+
+.overlay { position: fixed; inset: 0; background: rgba(44, 44, 42, .45); display: grid; place-items: center; z-index: 900; padding: 16px; }
+.dialog { max-width: 420px; width: 100%; }
+.dialog-msg { font-size: 1.15rem; }
