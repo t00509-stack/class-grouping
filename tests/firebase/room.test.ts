@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { ref, get, set } from 'firebase/database';
+import { ref, get, set, type Database } from 'firebase/database';
 import {
   useDatabase, createRoom, claimName, resetClaim, submit, submitOnBehalf, endRoom, cleanupStaleRooms,
   saveRoster, loadRoster, publish, writePick, generateRoomCode,
@@ -18,7 +18,8 @@ beforeAll(async () => {
 afterAll(async () => { await env?.cleanup(); });
 beforeEach(async () => { await env.clearDatabase(); });
 
-const as = (uid: string) => useDatabase(env.authenticatedContext(uid).database(), () => uid);
+// rules-unit-testing 回傳 compat 型別，實際上可用於 modular API
+const as = (uid: string) => useDatabase(env.authenticatedContext(uid).database() as unknown as Database, () => uid);
 const roster = { '01': '甲', '02': '乙', '03': '丙' };
 
 describe('room operations', () => {
