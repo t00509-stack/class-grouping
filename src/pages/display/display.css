@@ -42,13 +42,14 @@ body { background: #EFE6D2; }
 .team-chip svg { width: 2.6vw; height: 2.6vw; }
 .team-chip.idle { opacity: .45; }
 .team-chip .cnt { color: var(--ink-light); font-weight: 400; }
-.cards-grid { display: grid; gap: 1vw; width: 100%; max-width: 96vw; grid-template-columns: repeat(var(--cols, 8), 1fr); perspective: 1600px; }
+.cards-grid { display: grid; gap: 1vw; justify-content: center; align-content: center; grid-template-columns: repeat(8, 10vw); perspective: 1600px; }
 .dcard { position: relative; transform-style: preserve-3d; transition: opacity .4s; }
 .dcard > svg { width: 100%; height: auto; display: block; }
 .dcard.taken > svg.card { opacity: .55; }
 .dcard .stamp svg { filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
 
-.overlay-stage { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: radial-gradient(circle, rgba(244,238,223,.96) 0%, rgba(232,220,194,.94) 70%, rgba(107,93,69,.85) 100%); }
+.overlay-stage { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: radial-gradient(circle, #F6F0E1 0%, #ECE1C8 62%, #C9B68E 100%); }
+.overlay-stage::before { content: ''; position: absolute; inset: 2.4vh 1.6vw; border: 2px solid rgba(201,162,74,.55); border-radius: 22px; box-shadow: 0 0 0 6px rgba(255,253,247,.35) inset, 0 0 0 1px rgba(155,34,38,.18); pointer-events: none; }
 .overlay-title { font-size: 3.2vw; font-weight: 900; letter-spacing: .35em; color: var(--lacquer); text-align: center; margin-bottom: 3vh; }
 .toss-row { display: flex; gap: 6vw; justify-content: center; align-items: flex-end; perspective: 900px; }
 .toss-cell { display: flex; flex-direction: column; align-items: center; gap: 2vh; min-width: 18vw; }

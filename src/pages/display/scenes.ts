@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { h, clear, pageUrl } from '../../ui/components';
-import { plant, emblemBadge, seal, cardFace, cardBack } from '../../art';
+import { plant, emblemBadge, seal, cardFace, cardBack, CARD_W, CARD_H } from '../../art';
+import { fitCardGrid } from './layout';
 import { inkReveal, startPetals, swayLeaves, stampSeal, tossJiaobei, finale, play, wait, reducedMotion } from '../../anim';
 import { EMBLEMS, type Emblem } from '../../core/types';
 import type { PublicState, PublicDraft, PublicCard } from '../../firebase/schema';
@@ -170,16 +171,27 @@ export class DisplayRenderer {
       top.appendChild(chip);
       return chip;
     });
-    const n = cards.length;
-    const cols = n <= 8 ? n : n <= 16 ? 8 : n <= 24 ? 9 : n <= 30 ? 10 : 11;
     const grid = h('div', { class: 'cards-grid' });
-    grid.style.setProperty('--cols', String(Math.max(1, cols)));
     for (const c of [...cards].sort((a, b) => a.number - b.number)) {
       const el = h('div', { class: 'dcard', 'data-card': c.id }, cardFace({ lines: c.lines ?? [], typeTitle: c.typeTitle ?? null }, c.number));
       this.cardEls.set(c.id, el);
       grid.appendChild(el);
     }
     box.append(top, grid);
+    // 依投影畫面大小挑欄數，讓卡牌盡量大、又一次全部放得下
+    const layout = () => {
+      const cs = getComputedStyle(box);
+      const px = (v: string) => parseFloat(v) || 0;
+      const W = box.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
+      const H = box.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom) - top.offsetHeight - px(getComputedStyle(top).marginBottom) - 8;
+      const gap = Math.max(8, Math.round(window.innerWidth * 0.01));
+      const { cols, cardW } = fitCardGrid(cards.length, W, H, CARD_W / CARD_H, gap);
+      grid.style.gridTemplateColumns = `repeat(${cols}, ${cardW}px)`;
+      grid.style.gap = `${gap}px`;
+    };
+    layout();
+    window.addEventListener('resize', layout);
+    this.stops.push(() => window.removeEventListener('resize', layout));
     if (d) {
       this.draftSeq = d.seq;
       // 初次載入：已被選走的卡直接蓋印，不播動畫
