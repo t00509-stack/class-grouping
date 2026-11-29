@@ -11,7 +11,11 @@ describe('groupSizes', () => {
   });
   it('by count', () => {
     expect(groupSizes(29, { by: 'count', count: 6 })).toEqual([5, 5, 5, 5, 5, 4]);
-    expect(groupSizes(3, { by: 'count', count: 6 })).toEqual([1, 1, 1]);
+    // 沒有人落單：組數最多 floor(n/2)，不會出現一人組
+    expect(groupSizes(3, { by: 'count', count: 6 })).toEqual([3]);
+    expect(groupSizes(9, { by: 'count', count: 5 })).toEqual([3, 2, 2, 2]);
+    expect(groupSizes(15, { by: 'count', count: 12 }).every((g) => g >= 2)).toBe(true);
+    expect(groupSizes(1, { by: 'count', count: 3 })).toEqual([1]);
     expect(groupSizes(9, { by: 'count', count: 3 })).toEqual([3, 3, 3]);
   });
   it('sums to n and differs by at most 1', () => {

@@ -4,7 +4,7 @@ import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/
 import { ref, get, set, type Database } from 'firebase/database';
 import {
   useDatabase, createRoom, claimName, resetClaim, submit, submitOnBehalf, endRoom, cleanupStaleRooms,
-  saveRoster, loadRoster, publish, writePick, generateRoomCode,
+  saveRoster, loadRoster, publish, writePick, generateRoomCode, commitIfSeq,
 } from '../../src/firebase/room';
 import { mulberry32 } from '../../src/core/rng';
 
@@ -111,5 +111,17 @@ describe('room operations', () => {
     expect(await cleanupStaleRooms('T', now)).toBe(1);
     expect((await get(ref(admin, `rooms/${old}/meta`))).exists()).toBe(false);
     expect((await get(ref(admin, `rooms/${fresh}/meta`))).exists()).toBe(true);
+  });
+
+  it('commitIfSeq lets only one of two referees commit the same step (two remote tabs)', async () => {
+    as('T');
+    const code = await createRoom('T', 'draft', roster, []);
+    const path = `rooms/${code}/private/draft`;
+    expect(await commitIfSeq(path, 0, { state: 'A' })).toBe(true);
+    // 第二個分頁還以為 seq 是 0
+    expect(await commitIfSeq(path, 0, { state: 'B' })).toBe(false);
+    const v = (await get(ref(env.authenticatedContext('T').database(), path))).val();
+    expect(v).toEqual({ seq: 1, state: 'A' });
+    expect(await commitIfSeq(path, 1, { state: 'C' })).toBe(true);
   });
 });

@@ -77,7 +77,7 @@ export interface PublicState {
   draft?: PublicDraft;
   groups?: PublicGroup[];
   captains?: { emblem: Emblem; name: string }[];
-  reveal?: { emblem: Emblem; captainName: string; members: { cardId: string; name: string }[] }[];
+  reveal?: { emblem: Emblem; captainName: string; members: { name: string }[] }[];
   tieToss?: { tosses: Record<string, string>; labels: Record<string, string>; seq: number };
   updatedAt?: number;
 }

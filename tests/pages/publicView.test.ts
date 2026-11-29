@@ -59,6 +59,11 @@ describe('toPublicDraft / buildReveal', () => {
     expect(() => buildReveal(s, cardOwner, roster6)).toThrow();
   });
 
+  it('buildReveal publishes names only, never card ids (could reveal who was dealt last)', () => {
+    const r = buildReveal(finished(), cardOwner, roster6);
+    expect(JSON.stringify(r)).not.toMatch(/cardId|k[1-4]/);
+  });
+
   it('buildReveal maps cards to names, sorted by seat (never pick order)', () => {
     const s = finished();
     const r = buildReveal(s, cardOwner, roster6);
@@ -69,5 +74,25 @@ describe('toPublicDraft / buildReveal', () => {
       const seats = t.members.map((m) => Object.keys(roster6).find((k) => roster6[k as keyof typeof roster6] === m.name)!);
       expect(seats).toEqual([...seats].sort());
     }
+  });
+});
+
+import { normalizeMatchDraft, normalizePublicState } from '../../src/pages/remote/publicView';
+
+describe('normalizers (Firebase drops empty arrays)', () => {
+  it('normalizeMatchDraft restores emptied groups as []', () => {
+    // Firebase 讀回：中間的空組變成洞，最後的空組直接消失
+    const fromDb = { units: [['01', '02']], groups: [['01', '02'], undefined, ['03']] as unknown as string[][] };
+    const d = normalizeMatchDraft(fromDb as never, 4);
+    expect(d.groups).toEqual([['01', '02'], [], ['03'], []]);
+    expect(d.needsReview).toEqual([]);
+    expect(() => d.groups.findIndex((g) => g.includes('03'))).not.toThrow();
+  });
+  it('normalizePublicState fills reveal members and team card lists', () => {
+    const s = normalizePublicState({ scene: 'finale', reveal: [{ emblem: '梅', captainName: '甲' } as never], draft: { teams: [{ emblem: '梅', captainName: '甲', cap: 0 }] } as never });
+    expect(s.reveal![0].members).toEqual([]);
+    expect(s.draft!.teams[0].cardIds).toEqual([]);
+    expect(s.draft!.waitingTeams).toEqual([]);
+    expect(s.cards).toEqual([]);
   });
 });

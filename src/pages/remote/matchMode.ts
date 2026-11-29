@@ -6,7 +6,7 @@ import { EMBLEMS, type MatchResult, type Prefs, type SizeSpec, type StudentId } 
 import { watch, patchPath, writePath, readPath, publish, submitOnBehalf, endRoom } from '../../firebase/room';
 import { paths, type RoomMeta, type Submission } from '../../firebase/schema';
 import { emblemBadge } from '../../art/emblem';
-import { toPublicGroups, groupLabel } from './publicView';
+import { toPublicGroups, groupLabel, normalizeMatchDraft } from './publicView';
 import { prefsEditor } from './prefsEditor';
 import { confirmEnd, type RemoteContext } from './context';
 
@@ -16,6 +16,8 @@ export function mountMatch(ctx: RemoteContext): void {
   let subs: Record<StudentId, Submission> = {};
   let phase = ctx.meta.phase;
   let draft: MatchResult | null = null;
+  /** 代填畫面開著時，不要被即時更新刷掉 */
+  let modal = false;
   const view = h('div');
   ctx.root.appendChild(view);
 
@@ -28,11 +30,7 @@ export function mountMatch(ctx: RemoteContext): void {
       publish(code, { scene: 'collecting', title: '填寫志願中', submittedCount: submitted, totalCount: present.length }).catch(() => {});
     }
   });
-  readPath<MatchResult>(`${paths.private(code)}/matchDraft`).then((d) => { if (d) { draft = normalize(d); render(); } });
-
-  function normalize(d: MatchResult): MatchResult {
-    return { units: d.units ?? [], groups: (d.groups ?? []).map((g) => g ?? []), needsReview: d.needsReview ?? [] };
-  }
+  readPath<MatchResult & { count?: number }>(`${paths.private(code)}/matchDraft`).then((d) => { if (d) { draft = normalizeMatchDraft(d, d.count); render(); } });
   function prefsOf(): Prefs {
     const p: Prefs = {};
     for (const sid of present) p[sid] = subs[sid]?.prefs ?? [];
@@ -40,6 +38,7 @@ export function mountMatch(ctx: RemoteContext): void {
   }
 
   function render() {
+    if (modal) return;
     clear(view);
     if (phase === 'lobby') return renderSettings();
     if (phase === 'prefs') return renderCollecting();
@@ -57,7 +56,8 @@ export function mountMatch(ctx: RemoteContext): void {
       ...[3, 4, 5, 6].map((n) => h('option', { value: String(n), selected: n === 4 }, `每組約 ${n} 人`)));
     const countSel = h('select', { onchange: () => { if (countSel.value) { spec = { by: 'count', count: Number(countSel.value) }; update(); } } },
       h('option', { value: '' }, '或指定組數…'),
-      ...Array.from({ length: Math.min(12, present.length) - 1 }, (_, i) => i + 2).map((n) => h('option', { value: String(n) }, `${n} 組`)));
+      // 組數最多 floor(人數/2)，保證沒有一人組
+      ...Array.from({ length: Math.max(0, Math.min(12, Math.floor(present.length / 2)) - 1) }, (_, i) => i + 2).map((n) => h('option', { value: String(n) }, `${n} 組`)));
     update();
     view.appendChild(h('section', { class: 'panel' },
       h('h2', {}, '意願配對・設定'),
@@ -94,12 +94,13 @@ export function mountMatch(ctx: RemoteContext): void {
 
   function openProxy(sid: StudentId) {
     let list: StudentId[] = subs[sid]?.prefs ?? [];
+    modal = true;
     const box = h('section', { class: 'panel' },
       h('h2', {}, `替 ${roster[sid]} 代填志願`),
       prefsEditor(roster, sid, list, (l) => { list = l; }),
       h('div', { class: 'row', style: { justifyContent: 'flex-end', marginTop: '12px' } },
-        h('button', { class: 'btn secondary', onclick: () => render() }, '取消'),
-        h('button', { class: 'btn', onclick: async () => { await submitOnBehalf(code, sid, { prefs: list }); toast('已代填'); render(); } }, '送出'),
+        h('button', { class: 'btn secondary', onclick: () => { modal = false; render(); } }, '取消'),
+        h('button', { class: 'btn', onclick: async () => { await submitOnBehalf(code, sid, { prefs: list }); toast('已代填'); modal = false; render(); } }, '送出'),
       ),
     );
     clear(view);
@@ -111,7 +112,7 @@ export function mountMatch(ctx: RemoteContext): void {
       const s = (await readPath<{ size?: number; count?: number }>(`${paths.meta(code)}/settings`)) ?? {};
       const spec: SizeSpec = s.count ? { by: 'count', count: s.count } : { by: 'size', size: s.size ?? 4 };
       draft = matchGroups(present, prefsOf(), spec, defaultRng);
-      await writePath(`${paths.private(code)}/matchDraft`, draft);
+      await writePath(`${paths.private(code)}/matchDraft`, { ...draft, count: draft.groups.length });
       await patchPath(paths.meta(code), { phase: 'matchReview' });
       await publish(code, { scene: 'collecting', title: '老師正在排組', submittedCount: present.length, totalCount: present.length });
     } catch (e) { toast(errorText(e)); }
@@ -125,7 +126,7 @@ export function mountMatch(ctx: RemoteContext): void {
     const updateScore = () => { scoreEl.textContent = String(Math.round(scoreAssignment(d.groups, d.units, prefsOf(), present))); };
     let selected: StudentId | null = null;
     const board = h('div', { class: 'board' });
-    const save = () => writePath(`${paths.private(code)}/matchDraft`, d).catch(() => {});
+    const save = () => writePath(`${paths.private(code)}/matchDraft`, { ...d, count: d.groups.length }).catch(() => {});
     const moveTo = (sid: StudentId, gi: number) => {
       const from = d.groups.findIndex((g) => g.includes(sid));
       if (from < 0 || from === gi) return;

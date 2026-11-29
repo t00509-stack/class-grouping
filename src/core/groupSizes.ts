@@ -6,7 +6,8 @@ export function groupSizes(n: number, spec: SizeSpec): number[] {
   const raw = spec.by === 'size'
     ? Math.max(1, Math.round(n / Math.max(1, spec.size)))
     : Math.min(Math.max(1, spec.count), n);
-  const k = Math.min(raw, n);
+  // 沒有人落單：2 人以上時，組數最多 floor(n/2)，保證每組至少 2 人
+  const k = Math.max(1, Math.min(raw, n >= 2 ? Math.floor(n / 2) : 1));
   const base = Math.floor(n / k);
   const extra = n % k;
   return Array.from({ length: k }, (_, i) => base + (i < extra ? 1 : 0));

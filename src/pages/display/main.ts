@@ -4,6 +4,7 @@ import { initFirebase, signInStudent } from '../../firebase/client';
 import { watch } from '../../firebase/room';
 import { paths, type PublicState, type RoomMeta } from '../../firebase/schema';
 import { DisplayRenderer } from './scenes';
+import { normalizePublicState } from '../remote/publicView';
 import './display.css';
 
 const app = document.getElementById('app')!;
@@ -25,7 +26,7 @@ async function boot() {
   const r = new DisplayRenderer(app, code, petalLayer);
   app.appendChild(h('div', { class: 'corner-code' }, `房號 ${code}`));
   watch<RoomMeta>(paths.meta(code), (m) => { if (!m) r.render({ scene: 'waiting', title: '房間已結束' }); });
-  watch<PublicState>(paths.public(code), (s) => r.render(s));
+  watch<PublicState>(paths.public(code), (s) => r.render(normalizePublicState(s)));
   // 投影時避免螢幕休眠
   (navigator as Navigator & { wakeLock?: { request: (t: string) => Promise<unknown> } }).wakeLock?.request('screen').catch(() => {});
 }

@@ -57,6 +57,36 @@ export function buildReveal(
     members: t.cards
       .map((cardId) => ({ cardId, sid: cardOwner[cardId] }))
       .sort((a, b) => bySeat(a.sid ?? '', b.sid ?? ''))
-      .map(({ cardId, sid }) => ({ cardId, name: roster[sid] ?? '？' })),
+      .map(({ sid }) => ({ name: roster[sid] ?? '？' })),
   }));
+}
+
+/** Firebase 會把空陣列存成「不存在」、陣列中間的空值變成洞；讀回時補齊 */
+export function normalizeMatchDraft(d: Partial<MatchResult> | null, groupCount?: number): MatchResult {
+  const raw = (d?.groups ?? []) as (StudentId[] | undefined | null)[];
+  const len = Math.max(groupCount ?? 0, raw.length);
+  return {
+    units: Array.from({ length: (d?.units ?? []).length }, (_, i) => (d?.units as (StudentId[] | undefined)[])[i] ?? []),
+    groups: Array.from({ length: len }, (_, i) => raw[i] ?? []),
+    needsReview: d?.needsReview ?? [],
+  };
+}
+
+export function normalizePublicState(s: PublicState | null): PublicState {
+  const st: PublicState = { ...(s ?? { scene: 'waiting' }) };
+  st.cards = (st.cards ?? []).map((c) => ({ ...c, lines: c.lines ?? [], typeTitle: c.typeTitle ?? null }));
+  if (st.draft) {
+    st.draft = {
+      ...st.draft,
+      teams: (st.draft.teams ?? []).map((t) => ({ ...t, cardIds: t.cardIds ?? [], captainName: t.captainName ?? '' })),
+      taken: st.draft.taken ?? {},
+      waitingTeams: st.draft.waitingTeams ?? [],
+      lastReveal: st.draft.lastReveal ?? [],
+      contests: st.draft.contests ?? [],
+      destiny: st.draft.destiny ?? [],
+    };
+  }
+  if (st.reveal) st.reveal = st.reveal.map((t) => ({ ...t, members: t.members ?? [] }));
+  if (st.groups) st.groups = st.groups.map((g) => ({ ...g, members: g.members ?? [] }));
+  return st;
 }

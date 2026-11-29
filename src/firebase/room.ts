@@ -1,5 +1,5 @@
 import {
-  ref, get, set, update, remove, push, onValue, type Database,
+  ref, get, set, update, remove, push, onValue, runTransaction, type Database,
 } from 'firebase/database';
 import type { Rng, StudentId } from '../core/types';
 import { defaultRng } from '../core/rng';
@@ -166,4 +166,22 @@ export function stripUndefined<T>(v: T): T {
     return out as T;
   }
   return v;
+}
+
+/**
+ * 只有當 path 底下的 seq 仍是 expectedSeq 時才寫入（並把 seq 加一）。
+ * 兩台遙控同時開著時，同一步只會有一台成功，避免投影與最後結果不一致。
+ */
+export async function commitIfSeq(path: string, expectedSeq: number, value: Record<string, unknown>): Promise<boolean> {
+  const clean = stripUndefined(value);
+  let applied = false;
+  const r = await runTransaction(ref(d(), path), (cur: { seq?: number } | null) => {
+    const seq = cur?.seq ?? 0;
+    if (seq === expectedSeq) { applied = true; return { ...clean, seq: expectedSeq + 1 }; }
+    applied = false;
+    // 本機快取可能還沒讀到最新值：原樣送出，讓伺服器用真正的值重跑一次
+    if (seq < expectedSeq) return cur;
+    return undefined; // 別台已經先處理了
+  }, { applyLocally: false });
+  return r.committed && applied;
 }

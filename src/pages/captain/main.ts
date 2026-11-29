@@ -5,6 +5,7 @@ import { watch, findMyClaim, writePick, readPath } from '../../firebase/room';
 import { paths, type PublicState, type PublicCard } from '../../firebase/schema';
 import { emblemBadge, cardFace } from '../../art';
 import { EMBLEMS } from '../../core/types';
+import { normalizePublicState } from '../remote/publicView';
 import '../student/student.css';
 import './captain.css';
 
@@ -55,7 +56,7 @@ async function boot() {
     watchPick();
     draw();
   });
-  watch<PublicState>(paths.public(code), (p) => { pub = p; watchPick(); draw(); });
+  watch<PublicState>(paths.public(code), (p) => { pub = p ? normalizePublicState(p) : null; watchPick(); draw(); });
 
   function draw() {
     clear(head); clear(body);

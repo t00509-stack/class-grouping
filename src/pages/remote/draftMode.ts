@@ -6,7 +6,7 @@ import { buildCardFace } from '../../core/quiz';
 import { defaultRng, shuffle } from '../../core/rng';
 import { EMBLEMS, type StudentId } from '../../core/types';
 import { DEFAULT_QUESTIONS, type Question } from '../../data/questionBank';
-import { watch, patchPath, writePath, readPath, publish, submitOnBehalf, endRoom } from '../../firebase/room';
+import { watch, patchPath, writePath, readPath, publish, submitOnBehalf, endRoom, commitIfSeq } from '../../firebase/room';
 import { paths, type RoomMeta, type Submission, type PublicCard, type PublicState } from '../../firebase/schema';
 import { emblemBadge, cardFace } from '../../art';
 import { toPublicDraft, buildReveal } from './publicView';
@@ -17,8 +17,8 @@ interface DraftPrivate {
   elected?: StudentId[];
   captainsPublished?: boolean;
   cardOwner?: Record<string, StudentId>;
-  draftState?: DraftState;
-  seq?: number;
+  /** 選卡狀態＋版本號；只透過 commitIfSeq 寫入，兩台遙控同時開也只有一台會成功 */
+  draft?: { seq: number; state: DraftState };
   hidden?: string[];
   counts?: Record<StudentId, number>;
 }
@@ -44,6 +44,11 @@ export function mountDraft(ctx: RemoteContext): void {
   let subs: Record<StudentId, Submission> = {};
   let priv: DraftPrivate = {};
   let busy = false;
+  /** 代填、代選畫面開著時，不要被即時更新刷掉 */
+  let modal = false;
+  const draftPath = `${paths.private(code)}/draft`;
+  const dstate = (): DraftState | undefined => (priv.draft?.state ? normalizeDraft(priv.draft.state) : undefined);
+  const dseq = (): number => priv.draft?.seq ?? 0;
   const view = h('div');
   ctx.root.appendChild(view);
 
@@ -53,8 +58,13 @@ export function mountDraft(ctx: RemoteContext): void {
 
   readPath<DraftPrivate>(paths.private(code)).then((p) => {
     priv = p ?? {};
-    if (priv.draftState) priv.draftState = normalizeDraft(priv.draftState);
     render();
+    // 私密狀態也即時同步（另一台遙控做的事，這台馬上看得到）
+    watch<DraftPrivate>(paths.private(code), (v) => {
+      const prevSeq = dseq();
+      priv = v ?? {};
+      if (meta.phase === 'drafting' && dseq() !== prevSeq) { const st = dstate(); if (st) watchRound(st); render(); void onPicks(); }
+    });
     watch<RoomMeta>(paths.meta(code), (m) => { if (m && m.phase !== meta.phase) { meta = m; render(); } else if (m) meta = m; });
     watch<Record<StudentId, Submission>>(paths.submissions(code), (s) => { subs = s ?? {}; onSubs(); });
   });
@@ -74,6 +84,7 @@ export function mountDraft(ctx: RemoteContext): void {
   }
 
   function render() {
+    if (modal) return;
     clear(view);
     switch (meta.phase) {
       case 'lobby': return renderLobby();
@@ -86,6 +97,10 @@ export function mountDraft(ctx: RemoteContext): void {
 
   // ── 1. 設定隊長人數 ──
   function renderLobby() {
+    if (present.length < 4) {
+      view.appendChild(h('section', { class: 'panel' }, h('h2', {}, '人數太少'), h('p', { class: 'muted' }, '隊長選秀至少需要 4 位出席同學（2 隊、每隊 2 人）。可以改用意願配對。')));
+      return;
+    }
     const max = Math.min(6, Math.floor(present.length / 2));
     const sel = h('select', {}, ...Array.from({ length: Math.max(1, max - 1) }, (_, i) => i + 2).map((n) => h('option', { value: String(n), selected: n === Math.min(4, max) }, `${n} 位隊長（${n} 隊）`)));
     const preview = h('p', { class: 'muted' });
@@ -262,13 +277,14 @@ export function mountDraft(ctx: RemoteContext): void {
 
   function proxyQuiz(sid: StudentId, questions: Question[]) {
     let answers: Record<string, number | string> = subs[sid]?.answers ?? {};
+    modal = true;
     clear(view);
     view.appendChild(h('section', { class: 'panel' },
       h('h2', {}, `替 ${nameOf(sid)} 代填`),
       quizEditor(questions, answers, (a) => { answers = a; }),
       h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
-        h('button', { class: 'btn secondary', onclick: render }, '取消'),
-        h('button', { class: 'btn', onclick: async () => { await submitOnBehalf(code, sid, { answers }); toast('已代填'); render(); } }, '送出'),
+        h('button', { class: 'btn secondary', onclick: () => { modal = false; render(); } }, '取消'),
+        h('button', { class: 'btn', onclick: async () => { await submitOnBehalf(code, sid, { answers }); toast('已代填'); modal = false; render(); } }, '送出'),
       ),
     ));
   }
@@ -288,7 +304,8 @@ export function mountDraft(ctx: RemoteContext): void {
         return { id, number: i + 1, lines: face.lines, typeTitle: face.typeTitle };
       });
       const state = createDraft(captainsList(), cards.map((c) => c.id), defaultRng);
-      await savePriv({ cardOwner, draftState: state, seq: 1 });
+      await savePriv({ cardOwner });
+      if (!(await commitIfSeq(draftPath, 0, { state }))) { toast('另一台遙控已經開始選卡了'); return; }
       await patchPath(paths.meta(code), { phase: 'drafting' });
       await publish(code, { scene: 'draftBoard', cards, draft: toPublicDraft(state, roster, 1) });
       publicCards = cards;
@@ -327,7 +344,7 @@ export function mountDraft(ctx: RemoteContext): void {
   }
 
   async function onPicks() {
-    const base = priv.draftState;
+    const base = dstate();
     if (!base || base.phase === 'done' || busy) { render(); return; }
     const s = stateWithPicks(base);
     if (!allPicked(s)) { render(); return; }
@@ -339,26 +356,29 @@ export function mountDraft(ctx: RemoteContext): void {
     busy = true;
     try {
       const { state, resolution } = resolve(s, defaultRng);
-      const seq = (priv.seq ?? 1) + 1;
-      // 撞卡輸的隊伍：清掉舊的暗選，讓隊長重選
+      const from = dseq();
+      // 只有一台遙控能提交這一步；另一台會收到更新後自動同步
+      if (!(await commitIfSeq(draftPath, from, { state }))) return;
+      priv = { ...priv, draft: { seq: from + 1, state } };
+      const cards = await ensureCards();
+      // 先公布新狀態，再清掉撞卡輸家的舊暗選，避免隊長在空檔又選到已被拿走的卡
+      await publish(code, { scene: 'draftBoard', cards, draft: toPublicDraft(state, roster, from + 1, resolution) });
       if (state.round === s.round) {
         for (const t of awaiting(state)) await writePath(paths.pick(code, s.round, t), null);
       }
-      await savePriv({ draftState: state, seq });
-      const cards = await ensureCards();
-      await publish(code, { scene: 'draftBoard', cards, draft: toPublicDraft(state, roster, seq, resolution) });
       if (state.round !== s.round) livePicks = {};
     } catch (e) { toast(errorText(e)); } finally { busy = false; }
     render();
     // 忙碌期間可能有新的暗選送到，再檢查一次
-    if (priv.draftState && priv.draftState.phase !== 'done') {
-      watchRound(priv.draftState);
+    const now = dstate();
+    if (now && now.phase !== 'done') {
+      watchRound(now);
       void onPicks();
     }
   }
 
   function renderDrafting() {
-    const base = priv.draftState;
+    const base = dstate();
     if (!base) { view.appendChild(h('p', {}, '讀取中…')); return; }
     watchRound(base);
     const s = stateWithPicks(base);
@@ -373,10 +393,21 @@ export function mountDraft(ctx: RemoteContext): void {
         h('button', {
           class: 'btn secondary small', onclick: async () => {
             if (!(await confirmDialog(`讓${t.emblem}隊這一輪跳過？`, '跳過'))) return;
-            const next = skipTeam(base, i);
-            await savePriv({ draftState: next });
+            // 對話框開著時狀態可能已經變了（隊長剛好送出、或已經亮牌），重新確認
+            const cur = dstate();
+            if (busy || !cur || cur.round !== base.round || !awaiting(cur).includes(i) || livePicks[String(i)]) {
+              toast('這一隊剛剛已經選好了，不用跳過');
+              render();
+              return;
+            }
+            const next = skipTeam(cur, i);
+            const from = dseq();
+            if (await commitIfSeq(draftPath, from, { state: next })) {
+              priv = { ...priv, draft: { seq: from + 1, state: next } };
+              await publish(code, { scene: 'draftBoard', cards: await ensureCards(), draft: toPublicDraft(next, roster, from + 1) });
+            }
             render();
-            onPicks();
+            void onPicks();
           },
         }, '本輪跳過')) : null;
       boxes.appendChild(h('div', { class: 'team-box' },
@@ -404,23 +435,24 @@ export function mountDraft(ctx: RemoteContext): void {
   }
 
   async function proxyPick(team: number) {
-    const base = priv.draftState!;
+    const base = dstate()!;
     const cards = await ensureCards();
     const remaining = cards.filter((c) => base.remaining.includes(c.id)).sort((a, b) => a.number - b.number);
+    modal = true;
     clear(view);
     view.appendChild(h('section', { class: 'panel' },
       h('h2', {}, `替${base.teams[team].emblem}隊代選`),
       h('div', { class: 'card-preview' }, ...remaining.map((c) => h('button', {
         style: { all: 'unset', cursor: 'pointer' },
-        onclick: async () => { await writePath(paths.pick(code, base.round, team), c.id); render(); },
+        onclick: async () => { modal = false; await writePath(paths.pick(code, base.round, team), c.id); render(); },
       }, cardFace({ lines: c.lines ?? [], typeTitle: c.typeTitle ?? null }, c.number)))),
-      h('button', { class: 'btn secondary', onclick: render }, '取消'),
+      h('button', { class: 'btn secondary', onclick: () => { modal = false; render(); } }, '取消'),
     ));
   }
 
   // ── 6. 揭曉後 ──
   function renderFinished() {
-    const base = priv.draftState;
+    const base = dstate();
     view.appendChild(h('section', { class: 'panel center' },
       h('h2', {}, '揭曉完成'),
       h('p', { class: 'muted' }, '結束房間後，問卷答案與票數會刪除，只保留分組結果。'),
