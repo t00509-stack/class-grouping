@@ -101,10 +101,15 @@ body.has-frame #app > .stage { padding: calc(var(--frame-top) + 1vh) calc(var(--
 .finale-badge { width: 7vw; height: 7vw; }
 .finale-team h3 { font-family: var(--font-title); font-size: 1.9vw; margin: .4vh 0 .6vh; color: var(--lacquer); letter-spacing: .3em; }
 .finale-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7vw; perspective: 1000px; }
-.finale-slot { position: relative; aspect-ratio: 300 / 160; transform-style: preserve-3d; }
-.finale-slot > * { position: absolute; inset: 0; backface-visibility: hidden; }
-.finale-back { width: 100%; height: 100%; object-fit: cover; }
-.finale-slot svg.card-back { width: 100%; height: 100%; }
+.finale-slot { position: relative; aspect-ratio: 300 / 160; perspective: 800px; }
+.finale-slot > .finale-name { position: absolute; inset: 0; }
+.finale-cover { position: absolute; inset: 0; border-radius: 10px; transform-origin: 50% 0; z-index: 2; box-shadow: 0 6px 12px rgba(44, 30, 20, .35); }
+.finale-strip { position: absolute; top: 0; bottom: 0; overflow: hidden; transform-origin: 50% 0; }
+.finale-strip:first-child { border-radius: 10px 0 0 10px; }
+.finale-strip:last-child { border-radius: 0 10px 10px 0; }
+.finale-strip-inner { position: absolute; top: 0; bottom: 0; background-size: cover; background-position: center; }
+.finale-spark { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; border-radius: 50%; z-index: 3; pointer-events: none;
+  background: radial-gradient(circle, #FFF6D0 0%, #E9C46A 55%, rgba(233, 196, 106, 0) 70%); }
 .finale-name {
   display: grid; place-items: center; font-size: 1.7vw; font-weight: 900; letter-spacing: .1em; color: var(--ink);
   border-radius: 10px; background: linear-gradient(165deg, #FFFDF6, #EADCBE);
