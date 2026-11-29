@@ -2,5 +2,4 @@ node_modules
 dist
 .superpowers
 *.log
-src/firebase/config.ts
 .firebase
