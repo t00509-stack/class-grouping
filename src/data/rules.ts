@@ -36,7 +36,7 @@ export function rulesFor(mode: Mode, opts: { bindFriends?: boolean } = {}): Rule
   steps.push(
     { title: '隊長暗選', text: '每一輪，隊長同時在手機上暗選一張卡。全部送出後，大螢幕才一起亮牌、蓋上隊徽印。' },
     { title: '撞卡就擲筊', text: '兩位隊長選到同一張卡，就在大螢幕擲筊。擲到聖筊的隊伍拿到卡，其他隊重選。' },
-    { title: '天命分配', text: '最後剩下的幾張卡交給天意自動分配，所以沒有人是「最後一個被選」。' },
+    { title: '天命分配', text: '最後剩下的幾張卡交給天意，自動分給還有空位的隊伍。' },
     { title: '揭曉', text: '全部選完，卡牌才一張張掀開。每隊名單照座號排，看不出選的先後。' },
   );
   return {

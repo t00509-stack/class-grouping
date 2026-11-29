@@ -131,10 +131,10 @@ body.has-frame #app > .stage { padding: calc(var(--frame-top) + 1vh) calc(var(--
 }
 .rule-card-num {
   position: absolute; top: -1.6vh; left: .9vw; width: 3vw; height: 3vw; border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--font-title); font-size: 1.5vw; font-weight: 900; color: #FFF6DA;
+  font-family: var(--font-name); font-size: 1.5vw; font-weight: 900; color: #FFF6DA;
   background: radial-gradient(circle at 40% 35%, #D9483B, #9B2B27 75%, #6E1A16); box-shadow: 0 0 0 3px #E9C46A, 0 4px 8px rgba(60, 20, 10, .45);
 }
-.rule-card h3 { font-family: var(--font-title); font-size: 1.55vw; margin: .4vh 0 .6vh 3.4vw; color: var(--lacquer); letter-spacing: .08em; white-space: nowrap; }
+.rule-card h3 { font-family: var(--font-title); font-size: 1.8vw; -webkit-text-stroke: .03em currentColor; margin: .4vh 0 .6vh 3.4vw; color: var(--lacquer); letter-spacing: .08em; white-space: nowrap; }
 .rule-card p { margin: 0; font-size: 1.15vw; line-height: 1.6; color: var(--ink); }
 .rule-promise {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6vh 1.6vw; margin-top: 3vh; padding: 1.2vh 2vw; border-radius: 999px;
@@ -145,3 +145,7 @@ body.has-frame #app > .stage { padding: calc(var(--frame-top) + 1vh) calc(var(--
 .rule-promise span::before { content: '✦ '; color: #E9C46A; }
 @keyframes rule-in { from { opacity: 0; transform: translateY(3vh) rotateX(18deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rule-card, .rule-promise { animation: none; opacity: 1; } }
+/* 書法字筆畫較細：隊名、輪次加一點墨 */
+.group-card h3, .finale-team h3, .round-badge { -webkit-text-stroke: .035em currentColor; }
+.finale-team h3 { font-size: 2.3vw; }
+.group-card h3 { font-size: 2.1vw; }

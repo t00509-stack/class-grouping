@@ -2,7 +2,7 @@
 .names .chip { justify-content: center; }
 .student-head { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
 .student-head svg { width: 60px; height: 60px; flex: none; }
-.student-head h2 { font-family: var(--font-title); color: var(--lacquer); text-shadow: 0 1px 0 #fff, 0 3px 12px rgba(255,255,255,.95); }
+.student-head h2 { font-family: var(--font-name); color: var(--lacquer); text-shadow: 0 1px 0 #fff, 0 3px 12px rgba(255,255,255,.95); }
 .waiting-art { display: flex; justify-content: center; gap: 6px; margin: 20px 0; }
 .waiting-art svg { width: 68px; height: 68px; }
 .prefs-list li { cursor: grab; }

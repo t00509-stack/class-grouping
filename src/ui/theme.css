@@ -1,5 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=LXGW+WenKai+TC:wght@700&display=swap');
 
+/* 標題用書法字：衡山毛筆フォント子集（著作權放棄，見 scripts/build-title-font.py） */
+@font-face {
+  font-family: "Kouzan Title";
+  src: url('./fonts/kouzan-title.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   --paper: #F4EEDF;
   --paper-deep: #E8DCC2;
@@ -14,7 +22,9 @@
   --shadow-1: 0 1px 2px rgba(44, 44, 42, .18), 0 4px 12px rgba(44, 44, 42, .12);
   --shadow-2: 0 2px 4px rgba(44, 44, 42, .2), 0 12px 32px rgba(44, 44, 42, .22);
   --font: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  --font-title: "LXGW WenKai TC", "Kaiti TC", "DFKai-SB", "BiauKai", var(--font);
+  --font-title: "Kouzan Title", "LXGW WenKai TC", "Kaiti TC", "DFKai-SB", "BiauKai", var(--font);
+  /* 含學生名字的標題：名字可能是任何字，用完整字集的楷體 */
+  --font-name: "LXGW WenKai TC", "Kaiti TC", "DFKai-SB", "BiauKai", var(--font);
   /* 直接放在山水背景上的文字 */
   --fg: #2C3A2E;
   --fg-muted: #4F5E4A;
@@ -35,7 +45,7 @@ body {
 .paper-bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 
 h1, h2, h3 { font-weight: 900; letter-spacing: .08em; margin: 0 0 .5em; }
-h1 { font-family: var(--font-title); }
+h1, h2, .rules-steps strong { font-family: var(--font-title); }
 
 /* 淺色容器裡改回墨色字 */
 .panel, .dialog, .chip, .list li, .mode-card, .group-col, .team-box, .claim, .member, .join, .group-card, .finale-team, .team-chip, input, textarea, select {
@@ -90,7 +100,7 @@ h2 { font-size: clamp(1.2rem, 3vw, 1.7rem); }
   content: ""; position: absolute; inset: 6px; border-radius: calc(var(--radius) - 6px);
   border: 1px solid rgba(163, 45, 45, .35); pointer-events: none;
 }
-.panel h2 { color: var(--lacquer); }
+.panel h2 { color: var(--lacquer); -webkit-text-stroke: .02em currentColor; }
 
 /* 按鈕：朱漆立體按鈕，按下時下沉 */
 .btn {
@@ -239,9 +249,9 @@ body.has-frame .wrap { padding-top: calc(var(--frame-top) + 8px); }
 .rules-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .rules-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px;
   background: linear-gradient(165deg, #FFFDF6, #F3E8D2); border: 1px solid #E2CF9F; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #D9C08A; text-align: left; }
-.rules-steps strong { display: block; color: var(--lacquer); font-size: 1.05rem; letter-spacing: .08em; }
+.rules-steps strong { display: block; color: var(--lacquer); font-size: 1.25rem; letter-spacing: .08em; -webkit-text-stroke: .03em currentColor; }
 .rules-steps p { margin: 2px 0 0; line-height: 1.55; color: var(--ink); }
-.rule-num { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #FFF6DA;
+.rule-num { font-family: var(--font-name); flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #FFF6DA;
   background: radial-gradient(circle at 40% 35%, #D9483B, #9B2B27 75%, #6E1A16); box-shadow: 0 0 0 2px #E9C46A, 0 3px 6px rgba(60, 20, 10, .35); }
 .rules-promise { margin-top: 14px; padding: 10px 14px; border-radius: 12px; border: 1px dashed #C9A24A; background: #FFF8EA; text-align: left; }
 .rules-promise strong { color: var(--lacquer); letter-spacing: .2em; }
