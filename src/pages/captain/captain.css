@@ -1,0 +1,10 @@
+.cap-head { display: flex; align-items: center; gap: 14px; }
+.cap-head svg { width: 72px; height: 72px; flex: none; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; perspective: 1200px; }
+.pick-grid button { all: unset; cursor: pointer; border-radius: 14px; transition: transform .15s; }
+.pick-grid button:active { transform: scale(.97); }
+.pick-grid svg { width: 100%; height: auto; display: block; }
+.big-card { max-width: 320px; margin: 0 auto 12px; }
+.big-card svg { width: 100%; height: auto; }
+.pulse { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
