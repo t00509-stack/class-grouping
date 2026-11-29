@@ -1,0 +1,76 @@
+html, body { height: 100%; overflow: hidden; }
+body { background: #EFE6D2; }
+#app { position: fixed; inset: 0; }
+.stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3vh 3vw; }
+.petal-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; perspective: 600px; }
+.title-xl { font-size: 6vw; font-weight: 900; letter-spacing: .35em; margin: 0; color: var(--ink); text-shadow: 0 2px 0 rgba(255,255,255,.6), 0 8px 24px rgba(44,44,42,.18); }
+.subtitle { font-size: 1.8vw; color: var(--ink-light); letter-spacing: .3em; margin-top: 1vh; }
+.four { display: flex; gap: 3vw; margin: 4vh 0; }
+.four .plant-wrap { display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+.four svg.plant { width: 14vw; height: 14vw; }
+.four .seal { width: 3.4vw; height: 3.4vw; }
+.join { display: flex; align-items: center; gap: 2vw; background: rgba(255, 253, 247, .75); padding: 1.6vh 2vw; border-radius: 18px; box-shadow: var(--shadow-2); border: 1px solid rgba(201,162,74,.6); }
+.join img { width: 11vw; height: 11vw; border-radius: 10px; }
+.join .code { font-size: 4.2vw; font-weight: 900; letter-spacing: .3em; color: var(--cinnabar); }
+.join .hint { font-size: 1.4vw; color: var(--ink-light); }
+
+.progress-ring { position: relative; width: 26vw; height: 26vw; margin: 3vh 0; }
+.progress-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.progress-ring .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5vw; font-weight: 900; color: var(--cinnabar); }
+.progress-ring .num small { display: block; font-size: 1.6vw; color: var(--ink-light); text-align: center; }
+
+.groups-grid { display: grid; gap: 1.6vw; width: 100%; max-width: 96vw; grid-template-columns: repeat(var(--cols, 3), 1fr); }
+.group-card {
+  position: relative; border-radius: 20px; padding: 1.6vh 1.2vw 1.6vh; text-align: center;
+  background: linear-gradient(165deg, #FFFDF6 0%, var(--paper) 60%, var(--paper-deep) 100%);
+  border: 2px solid rgba(201,162,74,.75);
+  box-shadow: 0 2px 0 #fff inset, 0 -3px 0 rgba(107,93,69,.12) inset, 0 6px 0 #B7A47E, 0 18px 36px rgba(44,44,42,.25);
+  transform-style: preserve-3d;
+}
+.group-card .emblem-badge { width: 6vw; height: 6vw; margin: -4.4vh auto .4vh; display: block; }
+.group-card h3 { font-size: 1.7vw; margin: 0 0 .6vh; letter-spacing: .3em; color: var(--lacquer); }
+.group-card .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .4vw .9vw; font-size: 1.9vw; font-weight: 700; }
+
+.captains-row { display: flex; gap: 2.4vw; flex-wrap: wrap; justify-content: center; margin-top: 4vh; }
+.captain-card { text-align: center; }
+.captain-card .emblem-badge { width: 12vw; height: 12vw; }
+.captain-card .name { font-size: 2.4vw; font-weight: 900; letter-spacing: .2em; margin-top: 1vh; }
+
+.draft-top { display: flex; align-items: center; gap: 2vw; width: 100%; justify-content: center; margin-bottom: 1.6vh; }
+.round-badge { font-size: 2.2vw; font-weight: 900; letter-spacing: .3em; color: var(--lacquer); }
+.team-chip { display: flex; align-items: center; gap: .5vw; padding: .5vh 1vw; border-radius: 999px; background: rgba(255,253,247,.85); border: 1px solid #DCCCA8; font-size: 1.3vw; font-weight: 700; box-shadow: var(--shadow-1); transition: opacity .3s; }
+.team-chip svg { width: 2.6vw; height: 2.6vw; }
+.team-chip.idle { opacity: .45; }
+.team-chip .cnt { color: var(--ink-light); font-weight: 400; }
+.cards-grid { display: grid; gap: 1vw; width: 100%; max-width: 96vw; grid-template-columns: repeat(var(--cols, 8), 1fr); perspective: 1600px; }
+.dcard { position: relative; transform-style: preserve-3d; transition: opacity .4s; }
+.dcard > svg { width: 100%; height: auto; display: block; }
+.dcard.taken > svg.card { opacity: .55; }
+.dcard .stamp svg { filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+
+.overlay-stage { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: radial-gradient(circle, rgba(244,238,223,.96) 0%, rgba(232,220,194,.94) 70%, rgba(107,93,69,.85) 100%); }
+.overlay-title { font-size: 3.2vw; font-weight: 900; letter-spacing: .35em; color: var(--lacquer); text-align: center; margin-bottom: 3vh; }
+.toss-row { display: flex; gap: 6vw; justify-content: center; align-items: flex-end; perspective: 900px; }
+.toss-cell { display: flex; flex-direction: column; align-items: center; gap: 2vh; min-width: 18vw; }
+.toss-label { font-size: 2.4vw; font-weight: 900; letter-spacing: .2em; }
+.toss-pair { display: flex; gap: 1vw; height: 12vw; align-items: flex-end; transform-style: preserve-3d; }
+.toss-piece { width: 9vw; height: auto; }
+.toss-result { width: 8vw; height: 8vw; }
+.toss-result svg { width: 100%; height: 100%; }
+
+.finale-board { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 1.6vw; width: 100%; max-width: 96vw; }
+.finale-team { text-align: center; background: rgba(255,253,247,.7); border-radius: 18px; padding: 1.4vh .8vw; border: 1px solid rgba(201,162,74,.6); box-shadow: var(--shadow-2); }
+.finale-badge { width: 7vw; height: 7vw; }
+.finale-team h3 { font-size: 1.8vw; margin: .4vh 0 1vh; color: var(--lacquer); letter-spacing: .3em; }
+.finale-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6vw; perspective: 1000px; }
+.finale-slot { position: relative; aspect-ratio: 300 / 160; transform-style: preserve-3d; }
+.finale-slot > * { position: absolute; inset: 0; backface-visibility: hidden; }
+.finale-back { width: 100%; height: 100%; object-fit: cover; }
+.finale-slot svg.card-back { width: 100%; height: 100%; }
+.finale-name {
+  display: grid; place-items: center; font-size: 1.7vw; font-weight: 900; letter-spacing: .1em;
+  border-radius: 10px; background: linear-gradient(165deg, #FFFDF6, var(--paper-deep)); border: 1.5px solid var(--gold);
+  box-shadow: 0 3px 0 #B7A47E, 0 8px 16px rgba(44,44,42,.2);
+}
+.finale-captain { font-size: 1.3vw; color: var(--ink-light); margin-bottom: .8vh; }
+.corner-code { position: fixed; right: 1.4vw; bottom: 1.2vh; font-size: 1.1vw; color: var(--ink-light); letter-spacing: .2em; z-index: 6; }

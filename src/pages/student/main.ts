@@ -1,1 +1,137 @@
-document.getElementById('app')!.textContent = '載入中…';
+import { h, clear, toast, installPaper, roomCodeFromUrl, notConfigured, errorText, confirmDialog, sortSeat, pageUrl } from '../../ui/components';
+import { firebaseConfig, isConfigured } from '../../firebase/config';
+import { initFirebase, signInStudent } from '../../firebase/client';
+import { watch, claimName, findMyClaim, readPath } from '../../firebase/room';
+import { paths, type RoomMeta } from '../../firebase/schema';
+import type { StudentId } from '../../core/types';
+import { plant } from '../../art/emblem';
+import { swayLeaves } from '../../anim';
+import './student.css';
+
+const app = document.getElementById('app')!;
+installPaper(23);
+
+export interface StudentContext {
+  code: string;
+  sid: StudentId;
+  roster: Record<StudentId, string>;
+  meta: RoomMeta;
+  root: HTMLElement;
+}
+
+async function boot() {
+  if (!isConfigured && !new URLSearchParams(location.search).has('emulator')) return notConfigured(app);
+  const code = roomCodeFromUrl();
+  if (!code) return askCode();
+  initFirebase(firebaseConfig);
+  await signInStudent();
+  await mountStudent(code);
+}
+
+function askCode() {
+  const input = h('input', { type: 'text', placeholder: '例如 ABC234', maxlength: 6, autocapitalize: 'characters', style: { fontSize: '1.6rem', letterSpacing: '.3em', textAlign: 'center' } }) as HTMLInputElement;
+  clear(app);
+  app.appendChild(h('div', { class: 'wrap center' }, h('div', { class: 'panel' },
+    h('h1', {}, '輸入房號'), input,
+    h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn', onclick: () => { if (input.value.trim()) location.href = pageUrl('student.html', { room: input.value.trim().toUpperCase() }); } }, '進入')),
+  )));
+}
+
+export async function mountStudent(code: string): Promise<void> {
+  const meta = await readPath<RoomMeta>(paths.meta(code)).catch(() => null);
+  if (!meta) {
+    clear(app);
+    app.appendChild(h('div', { class: 'wrap center' }, h('div', { class: 'panel' }, h('h2', {}, '找不到這個房間'), h('p', { class: 'muted' }, '請確認房號，或請老師重新給你 QR Code。'))));
+    return;
+  }
+  const roster = (await readPath<Record<StudentId, string>>(paths.roster(code))) ?? {};
+  // 手機休眠或重新整理後，自動帶回已認領的名字
+  const mine = await findMyClaim(code);
+  if (mine && roster[mine]) return enterRoom(code, mine, roster);
+  pickName(code, roster);
+}
+
+function pickName(code: string, roster: Record<StudentId, string>) {
+  clear(app);
+  const grid = h('div', { class: 'names' });
+  const wrap = h('div', { class: 'wrap' }, h('div', { class: 'panel' },
+    h('h1', {}, '你是哪一位？'),
+    h('p', { class: 'muted' }, '點自己的名字。點錯了請找老師。'),
+    grid,
+  ));
+  app.appendChild(wrap);
+  const off = watch<Record<string, string>>(paths.claims(code), (claims) => {
+    clear(grid);
+    for (const sid of sortSeat(Object.keys(roster))) {
+      const taken = !!claims?.[sid];
+      grid.appendChild(h('button', {
+        class: 'chip', disabled: taken, title: taken ? '已有人選' : undefined,
+        onclick: async () => {
+          if (!(await confirmDialog(`你是「${roster[sid]}」嗎？`, '是我', '不是'))) return;
+          try {
+            const r = await claimName(code, sid);
+            if (r === 'taken') return toast('這個名字已經有人選了，請找老師', 4000);
+            off();
+            enterRoom(code, sid, roster);
+          } catch (e) { toast(errorText(e)); }
+        },
+      }, `${sid} ${roster[sid]}`));
+    }
+  });
+}
+
+function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, string>) {
+  clear(app);
+  const header = h('div', { class: 'student-head' }, plant('竹'), h('div', {}, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)));
+  swayLeaves(header.querySelector('svg')!);
+  const root = h('div');
+  app.appendChild(h('div', { class: 'wrap' }, header, root));
+  let phase = '';
+  let captainTeam: number | null = null;
+  let cleanup: (() => void) | null = null;
+  const route = async (meta: RoomMeta) => {
+    const key = `${meta.phase}|${captainTeam}`;
+    if (key === phase) return;
+    phase = key;
+    cleanup?.();
+    cleanup = null;
+    clear(root);
+    const ctx: StudentContext = { code, sid, roster, meta, root };
+    switch (meta.phase) {
+      case 'prefs': cleanup = (await import('./prefsForm')).mountPrefsForm(ctx); break;
+      case 'vote': cleanup = (await import('./voteForm')).mountVoteForm(ctx); break;
+      case 'quiz':
+        if (captainTeam !== null) waiting(root, '你是隊長！不用填問卷，等一下用隊長頁選卡。', captainLink(code));
+        else cleanup = (await import('./quizForm')).mountQuizForm(ctx);
+        break;
+      case 'drafting':
+        if (captainTeam !== null) waiting(root, '輪到隊長選卡了！', captainLink(code));
+        else waiting(root, '隊長們正在暗選卡牌，看大螢幕吧！');
+        break;
+      case 'lobby': waiting(root, '等老師開始…'); break;
+      default: waiting(root, '請看大螢幕！');
+    }
+  };
+  let lastMeta: RoomMeta | null = null;
+  watch<RoomMeta>(paths.meta(code), (m) => {
+    if (!m) { clear(root); waiting(root, '這個房間已經結束了，謝謝參與！'); phase = 'ended'; return; }
+    lastMeta = m;
+    route(m);
+  });
+  watch<Record<string, string>>(paths.captains(code), (caps) => {
+    const entry = Object.entries(caps ?? {}).find(([, s]) => s === sid);
+    captainTeam = entry ? Number(entry[0]) : null;
+    if (lastMeta) route(lastMeta);
+  });
+}
+
+function captainLink(code: string): HTMLElement {
+  return h('a', { class: 'btn gold', href: pageUrl('captain.html', { room: code }) }, '打開隊長選卡頁');
+}
+
+export function waiting(root: HTMLElement, text: string, extra?: HTMLElement) {
+  const art = h('div', { class: 'waiting-art' }, plant('梅'), plant('蘭'), plant('竹'), plant('菊'));
+  root.appendChild(h('div', { class: 'panel center' }, art, h('h2', {}, text), extra ?? null));
+}
+
+boot().catch((e) => { console.error(e); toast(errorText(e)); });

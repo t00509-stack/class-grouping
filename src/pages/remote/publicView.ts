@@ -1,0 +1,62 @@
+import { awaiting, type DraftState, type Resolution } from '../../core/draft';
+import type { PublicDraft, PublicState } from '../../firebase/schema';
+import { EMBLEMS, type MatchResult, type StudentId } from '../../core/types';
+import type { PublicGroup } from '../../firebase/schema';
+
+const CN = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+export function groupLabel(i: number): string {
+  const n = i + 1;
+  if (n <= 10) return `第${CN[n]}組`;
+  return `第${n < 20 ? '十' : CN[Math.floor(n / 10)] + '十'}${n % 10 ? CN[n % 10] : ''}組`;
+}
+
+const bySeat = (a: StudentId, b: StudentId) => Number(a) - Number(b) || a.localeCompare(b);
+
+/** 送上投影的分組：只有隊徽、組名和姓名（依座號排序，不透露配對過程） */
+export function toPublicGroups(result: Partial<MatchResult> & Pick<MatchResult, 'groups'>, roster: Record<StudentId, string>): PublicGroup[] {
+  return result.groups.map((g, i) => ({
+    emblem: EMBLEMS[i % EMBLEMS.length],
+    label: groupLabel(i),
+    members: [...g].sort(bySeat).map((sid) => roster[sid] ?? sid),
+  }));
+}
+
+
+/** 選卡狀態的公開版本：只有隊徽、隊長名字、哪隊拿了哪張卡（卡牌對應的學生絕不外流） */
+export function toPublicDraft(
+  state: DraftState,
+  captainNames: Record<StudentId, string>,
+  seq: number,
+  resolution?: Resolution,
+): PublicDraft {
+  const taken: Record<string, number> = {};
+  state.teams.forEach((t, i) => t.cards.forEach((c) => { taken[c] = i; }));
+  return {
+    round: state.round,
+    phase: state.phase,
+    teams: state.teams.map((t) => ({ emblem: t.emblem, captainName: captainNames[t.captain] ?? '', cardIds: [...t.cards], cap: t.cap })),
+    taken,
+    waitingTeams: awaiting(state),
+    lastReveal: resolution?.assigned ?? [],
+    contests: (resolution?.contests ?? []).map((c) => ({ card: c.card, contenders: c.contenders, winner: c.winner, tosses: { ...c.tosses } })),
+    destiny: resolution?.destiny ?? [],
+    seq,
+  };
+}
+
+/** 全部選完後才能產生揭曉名單；每隊依座號排序，不透露被選的先後 */
+export function buildReveal(
+  state: DraftState,
+  cardOwner: Record<string, StudentId>,
+  roster: Record<StudentId, string>,
+): NonNullable<PublicState['reveal']> {
+  if (state.phase !== 'done') throw new Error('選卡還沒結束，不能揭曉');
+  return state.teams.map((t) => ({
+    emblem: t.emblem,
+    captainName: roster[t.captain] ?? '',
+    members: t.cards
+      .map((cardId) => ({ cardId, sid: cardOwner[cardId] }))
+      .sort((a, b) => bySeat(a.sid ?? '', b.sid ?? ''))
+      .map(({ cardId, sid }) => ({ cardId, name: roster[sid] ?? '？' })),
+  }));
+}
