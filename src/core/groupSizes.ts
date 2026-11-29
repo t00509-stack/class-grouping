@@ -1,0 +1,21 @@
+import type { SizeSpec } from './types';
+
+/** 算出最平均的各組人數，由大到小排列，各組相差最多 1 */
+export function groupSizes(n: number, spec: SizeSpec): number[] {
+  if (n <= 0) return [];
+  const raw = spec.by === 'size'
+    ? Math.max(1, Math.round(n / Math.max(1, spec.size)))
+    : Math.min(Math.max(1, spec.count), n);
+  const k = Math.min(raw, n);
+  const base = Math.floor(n / k);
+  const extra = n % k;
+  return Array.from({ length: k }, (_, i) => base + (i < extra ? 1 : 0));
+}
+
+/** 把一組拆成基本單位（二人組／三人組） */
+export function decomposeSize(s: number): number[] {
+  if (s <= 0) return [];
+  if (s <= 3) return [s];
+  if (s % 2 === 0) return Array.from({ length: s / 2 }, () => 2);
+  return [...Array.from({ length: (s - 3) / 2 }, () => 2), 3];
+}
