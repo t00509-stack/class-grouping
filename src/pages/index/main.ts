@@ -2,6 +2,7 @@ import { h, installPaper, installNatureFrame, pageUrl } from '../../ui/component
 import { emblemBadge, seal } from '../../art';
 import { inkReveal } from '../../anim';
 import type { Emblem } from '../../core/types';
+import { rulesTabs } from '../../ui/rules';
 import './index.css';
 
 installPaper(5);
@@ -35,6 +36,11 @@ const main = h('div', { class: 'wrap center' },
     h('h2', {}, '我是老師'),
     h('p', { class: 'muted' }, '用手機或平板當遙控器，投影只顯示可以公開的畫面。'),
     h('a', { class: 'btn gold', href: pageUrl('remote.html', {}) }, '打開老師遙控頁'),
+  ),
+  h('section', { class: 'panel', id: 'rules' },
+    h('h2', {}, '玩法說明'),
+    h('p', { class: 'muted' }, '有兩種分組方式，老師開房間時選一種。'),
+    rulesTabs(),
   ),
 );
 app.appendChild(main);

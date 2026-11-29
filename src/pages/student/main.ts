@@ -6,6 +6,7 @@ import { paths, type RoomMeta } from '../../firebase/schema';
 import type { StudentId } from '../../core/types';
 import { emblemBadge } from '../../art/emblem';
 import { swayLeaves } from '../../anim';
+import { rulesButton } from '../../ui/rules';
 import './student.css';
 
 const app = document.getElementById('app')!;
@@ -82,7 +83,9 @@ function pickName(code: string, roster: Record<StudentId, string>) {
 
 function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, string>) {
   clear(app);
-  const header = h('div', { class: 'student-head' }, emblemBadge('竹'), h('div', {}, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)));
+  let lastMeta: RoomMeta | null = null;
+  const header = h('div', { class: 'student-head' }, emblemBadge('竹'), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)),
+    rulesButton(() => ({ mode: lastMeta?.mode ?? 'match', bindFriends: lastMeta?.settings?.bindFriends })));
   swayLeaves(header.querySelector('svg')!);
   const root = h('div');
   app.appendChild(h('div', { class: 'wrap' }, header, root));
@@ -121,7 +124,6 @@ function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, strin
       default: waiting(root, '請看大螢幕！');
     }
   };
-  let lastMeta: RoomMeta | null = null;
   watch<RoomMeta>(paths.meta(code), (m) => {
     if (!m) { clear(root); waiting(root, '這個房間已經結束了，謝謝參與！'); phase = 'ended'; return; }
     lastMeta = m;

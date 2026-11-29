@@ -6,6 +6,7 @@ import { inkReveal, startPetals, stampSeal, tossJiaobei, finale, play, wait, red
 import { EMBLEMS, type Emblem } from '../../core/types';
 import type { PublicState, PublicDraft, PublicCard } from '../../firebase/schema';
 import type { Toss } from '../../core/jiaobei';
+import { rulesFor } from '../../data/rules';
 
 type Stop = () => void;
 
@@ -43,7 +44,8 @@ export class DisplayRenderer {
       this.tieSeq = s.tieToss.seq;
       if (!first) await this.overlayToss('同票！擲筊決定', s.tieToss.tosses as Record<string, Toss>, s.tieToss.labels);
     }
-    const sceneKey = s.scene === 'finale' ? `finale:${JSON.stringify(s.reveal?.map((t) => t.members.length))}` : s.scene;
+    const sceneKey = s.scene === 'finale' ? `finale:${JSON.stringify(s.reveal?.map((t) => t.members.length))}`
+      : s.scene === 'rules' ? `rules:${s.rules?.mode}:${s.rules?.bindFriends}` : s.scene;
     if (sceneKey !== this.scene) {
       this.scene = sceneKey;
       await this.enter(s);
@@ -76,10 +78,31 @@ export class DisplayRenderer {
       case 'groups': this.groups(box, s); this.setPetals(['梅', '菊', '荷', '蘭']); break;
       case 'captains': this.captains(box, s); this.setPetals(['梅']); break;
       case 'draftBoard': this.draftBoard(box, s); this.setPetals(null); break;
+      case 'rules': this.rules(box, s); this.setPetals(['梅', '竹']); break;
       case 'finale': this.setPetals(null); await inkReveal(box, 900); await this.finale(box, s); this.setPetals([...EMBLEMS]); return;
       default: this.waiting(box);
     }
     await inkReveal(box, s.scene === 'waiting' ? 2200 : 1400);
+  }
+
+  /** 規則說明：每一步一塊木牌，依序浮現 */
+  private rules(box: HTMLElement, s: PublicState): void {
+    const r = rulesFor(s.rules?.mode ?? 'match', { bindFriends: s.rules?.bindFriends });
+    const NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+    const board = h('div', { class: 'rule-board' });
+    board.style.setProperty('--cols', String(r.steps.length > 6 ? 4 : 3));
+    r.steps.forEach((st, i) => {
+      board.appendChild(h('div', { class: 'rule-card', style: { animationDelay: `${0.5 + i * 0.18}s` } },
+        h('div', { class: 'rule-card-num' }, NUM[i] ?? String(i + 1)),
+        h('h3', {}, st.title),
+        h('p', {}, st.text)));
+    });
+    box.append(
+      plaqueTitle(`${r.name}・怎麼玩`, '3.4vw'),
+      h('div', { class: 'subtitle rule-intro' }, r.intro),
+      board,
+      h('div', { class: 'rule-promise' }, h('strong', {}, '我們的約定'), ...r.promises.map((p) => h('span', {}, p))),
+    );
   }
 
   private waiting(box: HTMLElement): void {

@@ -233,3 +233,19 @@ body.has-frame .wrap { padding-top: calc(var(--frame-top) + 8px); }
 /* 漂浮（只用 transform） */
 .float { animation: float 5.5s ease-in-out infinite alternate; }
 @keyframes float { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+
+/* ── 規則說明 ── */
+.rules-intro { margin: 0 0 12px; color: var(--ink-light); }
+.rules-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.rules-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px;
+  background: linear-gradient(165deg, #FFFDF6, #F3E8D2); border: 1px solid #E2CF9F; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #D9C08A; text-align: left; }
+.rules-steps strong { display: block; color: var(--lacquer); font-size: 1.05rem; letter-spacing: .08em; }
+.rules-steps p { margin: 2px 0 0; line-height: 1.55; color: var(--ink); }
+.rule-num { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #FFF6DA;
+  background: radial-gradient(circle at 40% 35%, #D9483B, #9B2B27 75%, #6E1A16); box-shadow: 0 0 0 2px #E9C46A, 0 3px 6px rgba(60, 20, 10, .35); }
+.rules-promise { margin-top: 14px; padding: 10px 14px; border-radius: 12px; border: 1px dashed #C9A24A; background: #FFF8EA; text-align: left; }
+.rules-promise strong { color: var(--lacquer); letter-spacing: .2em; }
+.rules-promise ul { margin: 6px 0 0; padding-left: 1.2em; line-height: 1.7; }
+.rules-tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+.rules-dialog { max-width: 560px; max-height: 88vh; overflow-y: auto; }
+.rules-btn { font-size: .9rem; padding: 6px 12px; }

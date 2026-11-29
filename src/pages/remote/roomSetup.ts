@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { h, clear, pageUrl, sortSeat, confirmDialog, toast } from '../../ui/components';
-import { watch, resetClaim } from '../../firebase/room';
-import { paths } from '../../firebase/schema';
+import { watch, resetClaim, readPath, writePath, publish } from '../../firebase/room';
+import { paths, type PublicState, type RoomMeta } from '../../firebase/schema';
 import type { RemoteContext } from './context';
 
 /** 房號、QR Code、展示頁連結與認領狀態 */
@@ -16,6 +16,31 @@ export function mountRoomHeader(el: HTMLElement, ctx: RemoteContext): () => void
   const summary = h('span', { class: 'muted' });
   const details = h('details', { class: 'claims-details' }, h('summary', {}, '學生加入狀態　', summary), claimList);
 
+  // 在投影上說明規則；關掉後回到原本的畫面
+  const backPath = `${paths.private(ctx.code)}/beforeRules`;
+  let showingRules = false;
+  const rulesBtn = h('button', {
+    class: 'btn secondary small', onclick: async () => {
+      try {
+        if (!showingRules) {
+          const cur = await readPath<PublicState>(paths.public(ctx.code));
+          if (cur && cur.scene !== 'rules') await writePath(backPath, cur);
+          const meta = await readPath<RoomMeta>(paths.meta(ctx.code));
+          await publish(ctx.code, { scene: 'rules', rules: { mode: ctx.meta.mode, bindFriends: meta?.settings?.bindFriends ?? true } });
+        } else {
+          const back = await readPath<PublicState>(backPath);
+          await publish(ctx.code, back ?? { scene: 'waiting' });
+          await writePath(backPath, null);
+        }
+      } catch (e) { toast(String(e)); }
+    },
+  }, '在投影說明規則');
+  const offPublic = watch<PublicState>(paths.public(ctx.code), (p) => {
+    showingRules = p?.scene === 'rules';
+    rulesBtn.textContent = showingRules ? '關閉規則說明' : '在投影說明規則';
+    rulesBtn.classList.toggle('gold', showingRules);
+  });
+
   el.appendChild(h('section', { class: 'panel room-header' },
     h('div', { class: 'row', style: { alignItems: 'flex-start' } },
       qr,
@@ -26,6 +51,7 @@ export function mountRoomHeader(el: HTMLElement, ctx: RemoteContext): () => void
           h('a', { class: 'btn small', href: displayUrl, target: '_blank', rel: 'noopener' }, '打開展示頁（投影）'),
           h('button', { class: 'btn secondary small', onclick: () => navigator.clipboard?.writeText(studentUrl).then(() => toast('已複製學生網址')) }, '複製學生網址'),
           ctx.meta.mode === 'draft' ? h('button', { class: 'btn secondary small', onclick: () => navigator.clipboard?.writeText(captainUrl).then(() => toast('已複製隊長選卡網址')) }, '複製隊長網址') : null,
+          rulesBtn,
         ),
         h('p', { class: 'muted small-note' }, '學生掃 QR Code 進入後點自己的名字。名字被別人點走時，可以在下方「重設」。'),
       ),
@@ -33,7 +59,7 @@ export function mountRoomHeader(el: HTMLElement, ctx: RemoteContext): () => void
     details,
   ));
 
-  return watch<Record<string, string>>(paths.claims(ctx.code), (claims) => {
+  const offClaims = watch<Record<string, string>>(paths.claims(ctx.code), (claims) => {
     const c = claims ?? {};
     const ids = sortSeat(Object.keys(ctx.roster));
     summary.textContent = `${ids.filter((s) => c[s]).length} / ${ids.length} 人已加入`;
@@ -50,4 +76,5 @@ export function mountRoomHeader(el: HTMLElement, ctx: RemoteContext): () => void
       ));
     }
   });
+  return () => { offClaims(); offPublic(); };
 }

@@ -118,3 +118,30 @@ body.has-frame #app > .stage { padding: calc(var(--frame-top) + 1vh) calc(var(--
 }
 .finale-captain { font-size: 1.3vw; color: var(--ink-light); margin-bottom: 1vh; }
 .corner-code { position: fixed; right: calc(var(--grove-w, 0px) + 1.2vw); bottom: 1.2vh; font-size: 1.1vw; color: var(--fg-muted); letter-spacing: .2em; z-index: 6; }
+
+/* 規則說明 */
+.rule-intro { letter-spacing: .2em; margin: 1.6vh 0 2.4vh; font-size: 1.4vw; }
+.rule-board { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 1.6vh 1.2vw; width: 100%; perspective: 1400px; }
+.rule-card {
+  position: relative; border-radius: 16px; padding: 1.4vh 1vw 1.6vh 1vw; text-align: left;
+  border: 3px solid transparent;
+  background: linear-gradient(165deg, #FFFDF4 0%, #F4EADA 60%, #E6D7B6 100%) padding-box, var(--gold-frame) border-box;
+  box-shadow: inset 0 1px 0 #fff, 0 5px 0 #6E1A16, 0 8px 0 #3A0B0A, 0 18px 30px rgba(0, 0, 0, .4);
+  opacity: 0; animation: rule-in .7s cubic-bezier(.34, 1.4, .64, 1) forwards;
+}
+.rule-card-num {
+  position: absolute; top: -1.6vh; left: .9vw; width: 3vw; height: 3vw; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-title); font-size: 1.5vw; font-weight: 900; color: #FFF6DA;
+  background: radial-gradient(circle at 40% 35%, #D9483B, #9B2B27 75%, #6E1A16); box-shadow: 0 0 0 3px #E9C46A, 0 4px 8px rgba(60, 20, 10, .45);
+}
+.rule-card h3 { font-family: var(--font-title); font-size: 1.55vw; margin: .4vh 0 .6vh 3.4vw; color: var(--lacquer); letter-spacing: .08em; white-space: nowrap; }
+.rule-card p { margin: 0; font-size: 1.15vw; line-height: 1.6; color: var(--ink); }
+.rule-promise {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .6vh 1.6vw; margin-top: 3vh; padding: 1.2vh 2vw; border-radius: 999px;
+  background: linear-gradient(180deg, #8E2A24, #6E1A16); border: 2px solid #E9C46A; color: #FFF3D0; font-size: 1.15vw;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35); opacity: 0; animation: rule-in .7s 1.8s ease-out forwards;
+}
+.rule-promise strong { color: #F6E3A1; letter-spacing: .3em; }
+.rule-promise span::before { content: '✦ '; color: #E9C46A; }
+@keyframes rule-in { from { opacity: 0; transform: translateY(3vh) rotateX(18deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rule-card, .rule-promise { animation: none; opacity: 1; } }

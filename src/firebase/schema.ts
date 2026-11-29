@@ -63,7 +63,7 @@ export interface PublicCard {
 }
 export interface PublicGroup { emblem: Emblem; label: string; members: string[] }
 
-export type Scene = 'waiting' | 'collecting' | 'groups' | 'captains' | 'draftBoard' | 'contest' | 'finale';
+export type Scene = 'waiting' | 'collecting' | 'groups' | 'captains' | 'draftBoard' | 'contest' | 'finale' | 'rules';
 
 export interface PublicDraftTeam {
   emblem: Emblem;
@@ -95,6 +95,7 @@ export interface PublicState {
   groups?: PublicGroup[];
   captains?: { emblem: Emblem; name: string }[];
   reveal?: { emblem: Emblem; captainName: string; members: { name: string }[] }[];
+  rules?: { mode: Mode; bindFriends?: boolean };
   tieToss?: { tosses: Record<string, string>; labels: Record<string, string>; seq: number };
   updatedAt?: number;
 }

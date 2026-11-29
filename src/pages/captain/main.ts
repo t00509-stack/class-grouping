@@ -8,6 +8,8 @@ import { EMBLEMS } from '../../core/types';
 import { canFit } from '../../core/draft';
 import { normalizePublicState } from '../remote/publicView';
 import '../student/student.css';
+import { rulesButton } from '../../ui/rules';
+import type { RoomMeta } from '../../firebase/schema';
 import './captain.css';
 
 const app = document.getElementById('app')!;
@@ -23,6 +25,8 @@ async function boot() {
   const roomCode: string = code;
   if (!sid) return message('請先在學生頁點自己的名字。', h('a', { class: 'btn', href: pageUrl('student.html', { room: code }) }, '前往學生頁'));
   const roster = (await readPath<Record<string, string>>(paths.roster(code))) ?? {};
+  const roomMeta = await readPath<RoomMeta>(paths.meta(code)).catch(() => null);
+  const rulesBtn = rulesButton(() => ({ mode: 'draft', bindFriends: roomMeta?.settings?.bindFriends }));
   const mySid: string = sid;
 
   let team: number | null = null;
@@ -64,7 +68,7 @@ async function boot() {
     clear(head); clear(body);
     if (team === null) { body.appendChild(panel('你不是隊長', '這一頁只給隊長使用。')); return; }
     const emblem = EMBLEMS[team];
-    head.append(emblemBadge(emblem), h('div', {}, h('div', { class: 'muted' }, `${roster[mySid] ?? ''}`), h('h2', { style: { margin: '0' } }, `${emblem}隊隊長`)));
+    head.append(emblemBadge(emblem), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `${roster[mySid] ?? ''}`), h('h2', { style: { margin: '0' } }, `${emblem}隊隊長`)), rulesBtn);
     const d = pub?.draft;
     if (!d || pub?.scene !== 'draftBoard') { body.appendChild(panel('等老師開始選卡…', '卡牌準備好後，這裡會出現所有卡。')); return; }
     if (d.phase === 'done') { body.appendChild(panel('選卡完成！', '看大螢幕，等老師揭曉名字吧！')); return; }
