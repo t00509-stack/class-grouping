@@ -10,7 +10,7 @@ export function paperBackground(w: number, h: number, rng: Rng): SVGSVGElement {
     el('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.012 0.09', numOctaves: 3, seed: Math.floor(rng() * 999), result: 't' }),
     el('feColorMatrix', { in: 't', type: 'matrix', values: '0 0 0 0 0.42  0 0 0 0 0.36  0 0 0 0 0.27  0 0 0 0.55 -0.12' }),
   ], { x: 0, y: 0, width: '100%', height: '100%' });
-  svg.appendChild(el('rect', { width: w, height: h, filter: fibers, opacity: 0.5 }));
+  svg.appendChild(el('rect', { width: w, height: h, filter: fibers, opacity: 0.32 }));
   const grain = filter(svg, [
     el('feTurbulence', { type: 'fractalNoise', baseFrequency: 0.75, numOctaves: 1, seed: Math.floor(rng() * 999), result: 'g' }),
     el('feColorMatrix', { in: 'g', type: 'matrix', values: '0 0 0 0 0.3  0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0.35 -0.1' }),

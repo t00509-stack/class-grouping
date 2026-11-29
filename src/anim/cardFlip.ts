@@ -10,7 +10,8 @@ export async function flipCard(front: Element, back: Element, ms = 700): Promise
   const half = ms / 2;
   await play(back, [
     { transform: 'rotateY(0deg) translateZ(0) scale(1)', opacity: 1 },
-    { transform: 'rotateY(90deg) translateZ(40px) scale(1.06)', opacity: 1 },
+    { transform: 'rotateY(89deg) translateZ(40px) scale(1.06)', opacity: 1, offset: 0.98 },
+    { transform: 'rotateY(90deg) translateZ(40px) scale(1.06)', opacity: 0 },
   ], { duration: half, easing: 'cubic-bezier(.5,0,.9,.6)' });
   b.style.opacity = '0';
   f.style.opacity = '1';
