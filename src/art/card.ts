@@ -1,5 +1,5 @@
 import { el, svgRoot, linear, radial, softShadow, filter } from './svg';
-import { C } from './palette';
+import { C, KAI } from './palette';
 import type { CardFace } from '../core/quiz';
 import { FOR_FUN_NOTE } from '../data/personalityTypes';
 
@@ -25,7 +25,7 @@ export function wrap(text: string, perLine: number, maxLines: number): string[] 
   return lines;
 }
 
-const t = (attrs: Record<string, string | number>, s: string) => el('text', { 'font-family': '"Noto Serif TC", "Songti TC", serif', ...attrs }, [document.createTextNode(s)]);
+const t = (attrs: Record<string, string | number>, s: string) => el('text', { 'font-family': KAI, ...attrs }, [document.createTextNode(s)]);
 
 function cornerOrnament(x: number, y: number, rot: number): SVGGElement {
   // 回紋角花

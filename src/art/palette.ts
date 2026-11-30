@@ -24,3 +24,6 @@ export const C = {
   lotusDeep: '#D86A80',
   lotusLeaf: '#4E7458',
 } as const;
+
+/** SVG 文字用的標楷體（與 CSS 的 --font 相同） */
+export const KAI = '"DFKai-SB", "BiauKai", "標楷體", "TW Kai Web", "Kaiti TC", serif';

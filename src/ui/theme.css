@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=LXGW+WenKai+TC:wght@700&display=swap');
+/* 內文：標楷體（裝置沒有內建時，自動下載全字庫正楷體的網頁版，見 scripts/build-body-font.py） */
+@import './kai.css';
 
 /* 標題用書法字：衡山毛筆フォント子集（著作權放棄，見 scripts/build-title-font.py） */
 @font-face {
@@ -21,10 +22,10 @@
   --radius: 14px;
   --shadow-1: 0 1px 2px rgba(44, 44, 42, .18), 0 4px 12px rgba(44, 44, 42, .12);
   --shadow-2: 0 2px 4px rgba(44, 44, 42, .2), 0 12px 32px rgba(44, 44, 42, .22);
-  --font: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  --font-title: "Kouzan Title", "LXGW WenKai TC", "Kaiti TC", "DFKai-SB", "BiauKai", var(--font);
+  --font: "DFKai-SB", "BiauKai", "標楷體", "TW Kai Web", "Kaiti TC", serif;
+  --font-title: "Kouzan Title", var(--font);
   /* 含學生名字的標題：名字可能是任何字，用完整字集的楷體 */
-  --font-name: "LXGW WenKai TC", "Kaiti TC", "DFKai-SB", "BiauKai", var(--font);
+  --font-name: var(--font);
   /* 直接放在山水背景上的文字 */
   --fg: #2C3A2E;
   --fg-muted: #4F5E4A;

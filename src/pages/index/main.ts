@@ -42,6 +42,7 @@ const main = h('div', { class: 'wrap center' },
     h('p', { class: 'muted' }, '有兩種分組方式，老師開房間時選一種。'),
     rulesTabs(),
   ),
+  h('p', { class: 'credits' }, '字型：標題「衡山毛筆フォント」（青柳衡山）；內文「全字庫正楷體」（國家發展委員會，政府資料開放授權條款第 1 版）。'),
 );
 app.appendChild(main);
 void inkReveal(main, 1600);

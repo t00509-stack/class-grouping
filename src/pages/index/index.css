@@ -4,3 +4,4 @@
 .hero-title { font-size: clamp(2.4rem, 10vw, 4.6rem); letter-spacing: .28em; margin: 0; padding-left: .28em; line-height: 1.25; }
 .plaque-seal { width: clamp(44px, 9vw, 70px); height: auto; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); }
 .hero-sub { color: var(--fg-muted); letter-spacing: .5em; margin: 22px 0 6px; font-size: 1.05rem; }
+.credits { font-size: .78rem; color: var(--fg-muted); margin: 18px auto 8px; max-width: 520px; line-height: 1.6; text-shadow: 0 1px 0 rgba(255,255,255,.8); }

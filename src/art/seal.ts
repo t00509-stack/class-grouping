@@ -1,5 +1,5 @@
 import { el, svgRoot, filter, linear } from './svg';
-import { C } from './palette';
+import { C, KAI } from './palette';
 
 /**
  * 朱印。solid＝白文印（紅底白字），outline＝朱文印（紅框紅字）。
@@ -23,14 +23,14 @@ export function seal(text: string, style: 'solid' | 'outline'): SVGSVGElement {
     if (chars.length <= 2) {
       return chars.map((ch, i) => el('text', {
         x: 50, y: chars.length === 1 ? 52 : 30 + i * 40, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-        'font-family': '"Noto Serif TC", "Songti TC", serif', 'font-weight': 900, 'font-size': fontSize,
+        'font-family': KAI, 'font-weight': 900, 'font-size': fontSize,
         fill: style === 'solid' ? C.paper : ink,
       }, [document.createTextNode(ch)]));
     }
     // 三、四字：右上起直排兩行
     return chars.slice(0, 4).map((ch, i) => el('text', {
       x: i < 2 ? 70 : 30, y: i % 2 === 0 ? 30 : 70, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-      'font-family': '"Noto Serif TC", "Songti TC", serif', 'font-weight': 900, 'font-size': fontSize,
+      'font-family': KAI, 'font-weight': 900, 'font-size': fontSize,
       fill: style === 'solid' ? C.paper : ink,
     }, [document.createTextNode(ch)]));
   };

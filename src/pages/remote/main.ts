@@ -80,8 +80,27 @@ async function showHome(uid: string) {
   const refreshCount = () => { countEl.textContent = `共 ${Object.keys(parseRosterText(ta.value)).length} 人`; };
   ta.addEventListener('input', refreshCount);
   refreshCount();
+  const fileInput = h('input', { type: 'file', accept: '.xlsx,.csv,.txt,text/csv,text/plain', style: { display: 'none' } }) as HTMLInputElement;
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    try {
+      const { readRosterFile } = await import('./rosterFile');
+      const r = await readRosterFile(file);
+      const n = Object.keys(r).length;
+      if (n < 2) return toast('檔案裡找不到「座號＋姓名」，請確認是全班名單', 4000);
+      ta.value = rosterToText(r);
+      refreshCount();
+      toast(`讀到 ${n} 位同學，確認無誤後按「儲存名單」`, 4000);
+    } catch (e) { toast(errorText(e), 4000); }
+  });
   wrap.appendChild(h('section', { class: 'panel' },
     h('h2', {}, '全班名單'),
+    h('div', { class: 'row', style: { marginBottom: '8px' } },
+      h('button', { class: 'btn small', onclick: () => fileInput.click() }, '匯入名單檔'),
+      h('span', { class: 'muted', style: { fontSize: '.9rem' } }, '支援 Excel（.xlsx）、CSV、文字檔。也可以在 Excel 選取座號和姓名兩欄，複製後貼到下面。'),
+      fileInput),
     ta,
     h('div', { class: 'row', style: { marginTop: '10px' } },
       countEl, h('span', { class: 'grow' }),
