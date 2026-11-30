@@ -88,6 +88,7 @@ export function pageUrl(page: string, params: Record<string, string>): string {
   const u = new URL(page, location.href);
   const cur = new URLSearchParams(location.search);
   if (cur.has('emulator')) u.searchParams.set('emulator', '1');
+  if (cur.has('local')) u.searchParams.set('local', '1');
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
   return u.toString();
 }

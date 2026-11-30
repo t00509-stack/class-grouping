@@ -1,6 +1,6 @@
-import { h, clear, toast, installPaper, roomCodeFromUrl, notConfigured, errorText, confirmDialog, sortSeat, pageUrl } from '../../ui/components';
-import { firebaseConfig, isConfigured } from '../../firebase/config';
-import { initFirebase, signInStudent } from '../../firebase/client';
+import { h, clear, toast, installPaper, roomCodeFromUrl, errorText, confirmDialog, sortSeat, pageUrl } from '../../ui/components';
+import { firebaseConfig } from '../../firebase/config';
+import { initFirebase, signInStudent, isLocalMode, nextLocalStudent } from '../../firebase/client';
 import { watch, claimName, findMyClaim, readPath } from '../../firebase/room';
 import { paths, type RoomMeta } from '../../firebase/schema';
 import type { StudentId } from '../../core/types';
@@ -21,7 +21,6 @@ export interface StudentContext {
 }
 
 async function boot() {
-  if (!isConfigured && !new URLSearchParams(location.search).has('emulator')) return notConfigured(app);
   const code = roomCodeFromUrl();
   if (!code) return askCode();
   initFirebase(firebaseConfig);
@@ -57,7 +56,7 @@ function pickName(code: string, roster: Record<StudentId, string>) {
   const grid = h('div', { class: 'names' });
   const wrap = h('div', { class: 'wrap' }, h('div', { class: 'panel' },
     h('h1', {}, '你是哪一位？'),
-    h('p', { class: 'muted' }, '點自己的名字。點錯了請找老師。'),
+    h('p', { class: 'muted' }, isLocalMode() ? '點自己的名字。打勾的是已經來過的同學。' : '點自己的名字。點錯了請找老師。'),
     grid,
   ));
   app.appendChild(wrap);
@@ -65,18 +64,20 @@ function pickName(code: string, roster: Record<StudentId, string>) {
     clear(grid);
     for (const sid of sortSeat(Object.keys(roster))) {
       const taken = !!claims?.[sid];
+      // 單機模式大家輪流用同一台，之前點過名字的同學要能再回來（例如投完票再填問卷）
+      const local = isLocalMode();
       grid.appendChild(h('button', {
-        class: 'chip', disabled: taken, title: taken ? '已有人選' : undefined,
+        class: `chip ${local && taken ? 'done' : ''}`, disabled: taken && !local, title: taken ? '已有人選' : undefined,
         onclick: async () => {
           if (!(await confirmDialog(`你是「${roster[sid]}」嗎？`, '是我', '不是'))) return;
           try {
-            const r = await claimName(code, sid);
+            const r = await claimName(code, sid, local);
             if (r === 'taken') return toast('這個名字已經有人選了，請找老師', 4000);
             off();
             enterRoom(code, sid, roster);
           } catch (e) { toast(errorText(e)); }
         },
-      }, `${sid} ${roster[sid]}`));
+      }, `${sid} ${roster[sid]}${local && taken ? ' ✓' : ''}`));
     }
   });
 }
@@ -86,9 +87,20 @@ function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, strin
   let lastMeta: RoomMeta | null = null;
   const header = h('div', { class: 'student-head' }, emblemBadge('竹'), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)),
     rulesButton(() => ({ mode: lastMeta?.mode ?? 'match', bindFriends: lastMeta?.settings?.bindFriends })));
+  // 單機模式：大家輪流用同一台裝置，填完換下一位
+  const nextBar = isLocalMode() ? h('div', { class: 'next-student' },
+    h('span', { class: 'muted' }, '填完了嗎？'),
+    h('button', {
+      class: 'btn gold', onclick: async () => {
+        if (!(await confirmDialog('確定填完了？按下後換下一位同學，你填的內容會保留。', '換下一位', '還沒'))) return;
+        nextLocalStudent();
+        location.reload();
+      },
+    }, '換下一位同學'),
+  ) : null;
   swayLeaves(header.querySelector('svg')!);
   const root = h('div');
-  app.appendChild(h('div', { class: 'wrap' }, header, root));
+  app.appendChild(h('div', { class: 'wrap' }, header, root, nextBar));
   let phase = '';
   let captainTeam: number | null = null;
   let cleanup: (() => void) | null = null;
@@ -106,7 +118,7 @@ function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, strin
       case 'quiz': {
         const bind = !!meta.settings?.bindFriends;
         if (captainTeam !== null) {
-          waiting(root, '你是隊長！不用填問卷，等一下用隊長頁選卡。', captainLink(code));
+          waiting(root, '你是隊長！不用填問卷，等一下用隊長頁選卡。', captainLink(code, sid));
           if (bind) cleanup = (await import('./prefsForm')).mountPrefsForm(ctx, { ...FRIENDS, hint: '你和誰「互相選擇」，他就會在選卡前直接加入你的隊伍（最多一位）。只有老師看得到。' });
           break;
         }
@@ -117,7 +129,7 @@ function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, strin
         break;
       }
       case 'drafting':
-        if (captainTeam !== null) waiting(root, '輪到隊長選卡了！', captainLink(code));
+        if (captainTeam !== null) waiting(root, '輪到隊長選卡了！', captainLink(code, sid));
         else waiting(root, '隊長們正在暗選卡牌，看大螢幕吧！');
         break;
       case 'lobby': waiting(root, '等老師開始…'); break;
@@ -143,8 +155,8 @@ const FRIENDS = {
   button: '送出隊友志願',
 };
 
-function captainLink(code: string): HTMLElement {
-  return h('a', { class: 'btn gold', href: pageUrl('captain.html', { room: code }) }, '打開隊長選卡頁');
+function captainLink(code: string, sid: StudentId): HTMLElement {
+  return h('a', { class: 'btn gold', href: pageUrl('captain.html', isLocalMode() ? { room: code, as: sid } : { room: code }) }, '打開隊長選卡頁');
 }
 
 export function waiting(root: HTMLElement, text: string, extra?: HTMLElement) {

@@ -14,7 +14,8 @@ export async function tossJiaobei(stage: HTMLElement, tosses: Record<string, Tos
   const row = document.createElement('div');
   row.className = 'toss-row';
   stage.appendChild(row);
-  const keys = Object.keys(tosses);
+  // 鍵是隊伍編號：Firebase 可能把它讀成有空洞的陣列，略過空的位置
+  const keys = Object.keys(tosses).filter((k) => tosses[k] && FACES[tosses[k]]);
   // 聖筊放在最後揭曉，製造懸念
   keys.sort((a, b) => (tosses[a] === '聖筊' ? 1 : 0) - (tosses[b] === '聖筊' ? 1 : 0));
   for (const k of keys) {

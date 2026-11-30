@@ -69,3 +69,14 @@ describe('normal motion', () => {
     expect(stage.textContent).toContain('乙');
   });
 });
+
+describe('擲筊資料有空洞', () => {
+  it('梅隊和竹隊撞卡時，資料庫可能讀成 [聖筊, null, 笑筊]，空的位置要略過', async () => {
+    setReduced(true);
+    const stage = document.createElement('div');
+    const tosses = ['聖筊', null, '笑筊'] as unknown as Record<string, '聖筊' | '笑筊'>;
+    await tossJiaobei(stage, tosses, { '0': '梅隊', '2': '竹隊' });
+    expect(stage.querySelectorAll('.toss-cell').length).toBe(2);
+    expect(stage.textContent).toContain('竹隊');
+  });
+});

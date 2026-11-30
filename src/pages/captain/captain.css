@@ -12,3 +12,7 @@
 @keyframes pulse { 50% { opacity: .55; } }
 .pick-grid button.blocked { cursor: not-allowed; opacity: .38; filter: grayscale(.7); }
 .pick-grid button.blocked:hover { transform: none; }
+
+/* 單機模式：隊長輪流選 */
+.names a.chip { text-decoration: none; color: inherit; }
+.names .chip.done { opacity: .55; }

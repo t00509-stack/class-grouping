@@ -21,6 +21,18 @@
 
 ## 第一次使用
 
+### 單機版（不用任何設定，建議先用這個）
+
+沒有設定 Firebase 時，系統自動是「單機版」：全部在老師這一台電腦上進行，資料只存在這台電腦的瀏覽器裡，不用帳號、不用網路。
+
+1. 執行 `npm run build:offline`，把 `dist-offline/` 整個資料夾複製到教室電腦（或直接用 GitHub Pages 的網址）。
+2. 點兩下 `index.html` →「打開老師控制台」→ 貼上名單 → 建立房間。
+3. 按「打開投影畫面」，把那個視窗拖到投影機並全螢幕（F11）。
+4. 按「打開學生填寫畫面」：學生輪流到這台電腦（或旁邊的平板）點自己的名字填寫，填完按「換下一位同學」。老師也可以在控制台幫學生代填。
+5. 隊長選秀時按「打開隊長選卡畫面」：隊長輪流上來暗選，選完按「換下一位隊長」。
+
+### 連線版（學生用自己的平板或手機）
+
 1. 照 [docs/firebase-setup.md](docs/firebase-setup.md) 建立 Firebase 專案（約 10 分鐘，免費方案）。
 2. 照 [docs/rehearsal-checklist.md](docs/rehearsal-checklist.md) 課前演練一次。
 
@@ -32,6 +44,7 @@ npm run dev          # http://localhost:5173
 npm test             # 單元測試（核心邏輯、美術、動畫、頁面工具）
 npm run test:rules   # 安全規則與房間操作（需要 Java，會自動啟動 Firebase 模擬器）
 npm run build        # 產出 dist/
+npm run build:offline  # 產出 dist-offline/（單機版，每頁一個 .html，可直接點兩下打開）
 ```
 
 ### 本機模擬器演練（不連真正的 Firebase）

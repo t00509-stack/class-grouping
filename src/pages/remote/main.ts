@@ -1,6 +1,6 @@
-import { h, clear, toast, installPaper, roomCodeFromUrl, notConfigured, errorText, sortSeat } from '../../ui/components';
-import { firebaseConfig, isConfigured } from '../../firebase/config';
-import { initFirebase, signInTeacher, currentTeacher, signOutTeacher } from '../../firebase/client';
+import { h, clear, toast, installPaper, roomCodeFromUrl, errorText, sortSeat } from '../../ui/components';
+import { firebaseConfig } from '../../firebase/config';
+import { initFirebase, signInTeacher, currentTeacher, signOutTeacher, isLocalMode } from '../../firebase/client';
 import { cleanupStaleRooms, loadRoster, saveRoster, createRoom, readPath } from '../../firebase/room';
 import { paths, type Mode, type RoomMeta } from '../../firebase/schema';
 import { parseRosterText, rosterToText } from './roster';
@@ -13,7 +13,6 @@ const app = document.getElementById('app')!;
 installPaper(11);
 
 async function boot() {
-  if (!isConfigured && !new URLSearchParams(location.search).has('emulator')) return notConfigured(app);
   initFirebase(firebaseConfig);
   const uid = await currentTeacher();
   if (!uid) return showLogin();
@@ -55,7 +54,9 @@ async function showHome(uid: string) {
   app.appendChild(wrap);
   wrap.appendChild(h('header', { class: 'row' },
     h('h1', { class: 'grow' }, '梅蘭竹菊・分組遙控'),
-    h('button', { class: 'btn secondary small', onclick: async () => { await signOutTeacher(); showLogin(); } }, '登出'),
+    isLocalMode()
+      ? h('span', { class: 'muted small-note' }, '單機模式・資料只存在這台電腦')
+      : h('button', { class: 'btn secondary small', onclick: async () => { await signOutTeacher(); showLogin(); } }, '登出'),
   ));
 
   // 進行中的房間

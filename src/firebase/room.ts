@@ -1,21 +1,26 @@
-import {
-  ref, get, set, update, remove, push, onValue, runTransaction, type Database,
-} from 'firebase/database';
+import type { Database } from 'firebase/database';
+import type { Backend } from './backend';
+import { createFirebaseBackend } from './firebaseBackend';
 import type { Rng, StudentId } from '../core/types';
 import { defaultRng } from '../core/rng';
 import { paths, type Mode, type PublicState, type RoomMeta, type SavedResult, type Submission } from './schema';
 
-let db: Database | null = null;
+let db: Backend | null = null;
 let currentUid: () => string | null = () => null;
 
 /** 由 client.ts（正式環境）或測試注入資料庫與目前登入者 */
 export function useDatabase(database: Database, uid: () => string | null): void {
-  db = database;
+  useBackend(createFirebaseBackend(database), uid);
+}
+
+/** 直接指定資料存取方式（本機模式用） */
+export function useBackend(backend: Backend, uid: () => string | null): void {
+  db = backend;
   currentUid = uid;
 }
 
-function d(): Database {
-  if (!db) throw new Error('Firebase 尚未初始化');
+function d(): Backend {
+  if (!db) throw new Error('資料庫尚未初始化');
   return db;
 }
 function me(): string {
@@ -34,11 +39,11 @@ export function generateRoomCode(rng: Rng = defaultRng): string {
 }
 
 export async function saveRoster(uid: string, roster: Record<StudentId, string>): Promise<void> {
-  await set(ref(d(), paths.teacherRoster(uid)), roster);
+  await d().set(paths.teacherRoster(uid), roster);
 }
 
 export async function loadRoster(uid: string): Promise<Record<StudentId, string>> {
-  return (await get(ref(d(), paths.teacherRoster(uid)))).val() ?? {};
+  return (await d().get(paths.teacherRoster(uid))) ?? {};
 }
 
 export async function createRoom(
@@ -52,33 +57,33 @@ export async function createRoom(
   const createdAt = Date.now();
   for (let attempt = 0; attempt < 8; attempt++) {
     const code = generateRoomCode();
-    const exists = (await get(ref(d(), paths.meta(code)))).exists();
+    const exists = ((await d().get(paths.meta(code))) != null);
     if (exists) continue;
     const meta: RoomMeta = { owner: uid, mode, createdAt, phase: 'lobby' };
-    await set(ref(d(), paths.room(code)), {
+    await d().set(paths.room(code), {
       meta,
       roster: present,
       private: { absent },
       public: { scene: 'waiting', updatedAt: createdAt },
     });
-    await set(ref(d(), `${paths.teacherRooms(uid)}/${code}`), createdAt);
+    await d().set(`${paths.teacherRooms(uid)}/${code}`, createdAt);
     return code;
   }
   throw new Error('無法產生房號，請再試一次');
 }
 
 /** 'mine' 表示同一 uid 已認領過（手機休眠或重新整理後回來） */
-export async function claimName(code: string, sid: StudentId): Promise<'ok' | 'mine' | 'taken'> {
+export async function claimName(code: string, sid: StudentId, takeOver = false): Promise<'ok' | 'mine' | 'taken'> {
   const uid = me();
-  const r = ref(d(), paths.claim(code, sid));
-  const cur = (await get(r)).val();
+  const path = paths.claim(code, sid);
+  const cur = (await d().get(path));
   if (cur === uid) return 'mine';
-  if (cur) return 'taken';
+  if (cur && !takeOver) return 'taken';
   try {
-    await set(r, uid);
+    await d().set(path, uid);
     return 'ok';
   } catch {
-    const again = (await get(r)).val();
+    const again = (await d().get(path));
     return again === uid ? 'mine' : 'taken';
   }
 }
@@ -86,73 +91,73 @@ export async function claimName(code: string, sid: StudentId): Promise<'ok' | 'm
 /** 找出這個 uid 已認領的名字（重新整理後自動帶回） */
 export async function findMyClaim(code: string): Promise<StudentId | null> {
   const uid = me();
-  const claims: Record<string, string> = (await get(ref(d(), paths.claims(code)))).val() ?? {};
+  const claims: Record<string, string> = (await d().get(paths.claims(code))) ?? {};
   return Object.keys(claims).find((sid) => claims[sid] === uid) ?? null;
 }
 
 export async function resetClaim(code: string, sid: StudentId): Promise<void> {
-  await remove(ref(d(), paths.claim(code, sid)));
+  await d().remove(paths.claim(code, sid));
 }
 
 export async function submit(code: string, sid: StudentId, patch: Omit<Submission, 'at'>): Promise<void> {
-  await update(ref(d(), paths.submission(code, sid)), { ...patch, at: Date.now() });
+  await d().update(paths.submission(code, sid), { ...patch, at: Date.now() });
 }
 
 export async function readMySubmission(code: string, sid: StudentId): Promise<Submission | null> {
-  return (await get(ref(d(), paths.submission(code, sid)))).val();
+  return (await d().get(paths.submission(code, sid)));
 }
 
 /** 老師代填（沒有裝置的學生） */
 export async function submitOnBehalf(code: string, sid: StudentId, patch: Omit<Submission, 'at'>): Promise<void> {
-  await update(ref(d(), paths.submission(code, sid)), { ...patch, at: Date.now(), byTeacher: true });
+  await d().update(paths.submission(code, sid), { ...patch, at: Date.now(), byTeacher: true });
 }
 
 /** 只寫入 /public（展示頁可見的內容） */
 export async function publish(code: string, publicState: PublicState): Promise<void> {
-  await set(ref(d(), paths.public(code)), stripUndefined({ ...publicState, updatedAt: Date.now() }));
+  await d().set(paths.public(code), stripUndefined({ ...publicState, updatedAt: Date.now() }));
 }
 
 export async function writePick(code: string, round: number, team: number, cardId: string): Promise<void> {
-  await set(ref(d(), paths.pick(code, round, team)), cardId);
+  await d().set(paths.pick(code, round, team), cardId);
 }
 
 export async function writePath(path: string, value: unknown): Promise<void> {
-  await set(ref(d(), path), stripUndefined(value));
+  await d().set(path, stripUndefined(value));
 }
 
 export async function patchPath(path: string, value: Record<string, unknown>): Promise<void> {
-  await update(ref(d(), path), stripUndefined(value) as Record<string, unknown>);
+  await d().update(path, stripUndefined(value) as Record<string, unknown>);
 }
 
 export async function readPath<T>(path: string): Promise<T | null> {
-  return (await get(ref(d(), path))).val();
+  return (await d().get(path));
 }
 
 export function watch<T>(path: string, cb: (v: T | null) => void): () => void {
-  return onValue(ref(d(), path), (snap) => cb(snap.val()), () => cb(null));
+  return d().watch(path, (v) => cb(v as T | null));
 }
 
 /** 寫入最終分組結果，再刪除整個房間（問卷答案、志願、票數一併刪除） */
 export async function endRoom(uid: string, code: string, finalGroups: SavedResult['groups']): Promise<void> {
-  const meta: RoomMeta | null = (await get(ref(d(), paths.meta(code)))).val();
+  const meta: RoomMeta | null = (await d().get(paths.meta(code)));
   const result: SavedResult = { createdAt: Date.now(), mode: meta?.mode ?? 'match', groups: finalGroups };
-  await push(ref(d(), paths.teacherResults(uid)), stripUndefined(result));
-  if (meta) await remove(ref(d(), paths.room(code)));
-  await remove(ref(d(), `${paths.teacherRooms(uid)}/${code}`));
+  await d().push(paths.teacherResults(uid), stripUndefined(result));
+  if (meta) await d().remove(paths.room(code));
+  await d().remove(`${paths.teacherRooms(uid)}/${code}`);
 }
 
 /** 刪除自己建立、超過 24 小時的房間 */
 export async function cleanupStaleRooms(uid: string, now = Date.now()): Promise<number> {
-  const index: Record<string, number> = (await get(ref(d(), paths.teacherRooms(uid)))).val() ?? {};
+  const index: Record<string, number> = (await d().get(paths.teacherRooms(uid))) ?? {};
   let removed = 0;
   for (const [code, createdAt] of Object.entries(index)) {
     if (now - createdAt <= STALE_MS) continue;
-    const meta: RoomMeta | null = (await get(ref(d(), paths.meta(code)))).val();
+    const meta: RoomMeta | null = (await d().get(paths.meta(code)));
     if (meta && meta.owner === uid) {
-      await remove(ref(d(), paths.room(code)));
+      await d().remove(paths.room(code));
       removed++;
     }
-    await remove(ref(d(), `${paths.teacherRooms(uid)}/${code}`));
+    await d().remove(`${paths.teacherRooms(uid)}/${code}`);
   }
   return removed;
 }
@@ -175,13 +180,14 @@ export function stripUndefined<T>(v: T): T {
 export async function commitIfSeq(path: string, expectedSeq: number, value: Record<string, unknown>): Promise<boolean> {
   const clean = stripUndefined(value);
   let applied = false;
-  const r = await runTransaction(ref(d(), path), (cur: { seq?: number } | null) => {
+  const committed = await d().transaction(path, (raw) => {
+    const cur = raw as { seq?: number } | null;
     const seq = cur?.seq ?? 0;
     if (seq === expectedSeq) { applied = true; return { ...clean, seq: expectedSeq + 1 }; }
     applied = false;
     // 本機快取可能還沒讀到最新值：原樣送出，讓伺服器用真正的值重跑一次
     if (seq < expectedSeq) return cur;
     return undefined; // 別台已經先處理了
-  }, { applyLocally: false });
-  return r.committed && applied;
+  });
+  return committed && applied;
 }
