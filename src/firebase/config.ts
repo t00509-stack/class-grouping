@@ -6,11 +6,11 @@ import type { FirebaseOptions } from 'firebase/app';
  * 裡的 firebaseConfig 貼到這裡（這些值會出現在網頁中，不是密碼，可以放心提交到 GitHub）。
  */
 export const firebaseConfig: FirebaseOptions = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'your-firebase-project-id.firebaseapp.com',
-  databaseURL: 'https://your-firebase-project-id-default-rtdb.asia-southeast1.firebasedatabase.app',
-  projectId: 'your-firebase-project-id',
-  appId: 'YOUR_APP_ID',
+  apiKey: 'AIzaSyBJXPl3rGYV7K9X9DemfC1rJMb4-h1Na_Y',
+  authDomain: 'class-grouping-e474f.firebaseapp.com',
+  databaseURL: 'https://class-grouping-e474f-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'class-grouping-e474f',
+  appId: '1:913015180197:web:032e2d15a7f68be78f364c',
 };
 
 export const isConfigured = !firebaseConfig.apiKey?.startsWith('YOUR_');
