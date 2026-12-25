@@ -12,6 +12,7 @@ import { paths, type RoomMeta, type Submission, type PublicCard, type PublicStat
 import { emblemBadge, cardFace, cardArt } from '../../art';
 import { toPublicDraft, buildReveal, teamMembers } from './publicView';
 import { quizEditor } from '../student/quizForm';
+import { sizeEditor } from './sizeEditor';
 import { confirmEnd, type RemoteContext } from './context';
 
 interface DraftPrivate {
@@ -77,7 +78,7 @@ export function mountDraft(ctx: RemoteContext): void {
       if (prefs[a]) prefs[a] = prefs[a].filter((x) => x !== b);
       if (prefs[b]) prefs[b] = prefs[b].filter((x) => x !== a);
     }
-    return bindFriends(captainsList(), playersList(), prefs, mulberry32(seedOf(code)));
+    return bindFriends(captainsList(), playersList(), prefs, mulberry32(seedOf(code)), meta.settings?.sizes);
   }
 
   readPath<DraftPrivate>(paths.private(code)).then((p) => {
@@ -128,22 +129,29 @@ export function mountDraft(ctx: RemoteContext): void {
     const max = Math.min(6, Math.floor(present.length / 2));
     const sel = h('select', {}, ...Array.from({ length: Math.max(1, max - 1) }, (_, i) => i + 2).map((n) => h('option', { value: String(n), selected: n === Math.min(4, max) }, `${n} 位隊長（${n} 隊）`)));
     const preview = h('p', { class: 'muted' });
-    const upd = () => { const n = Number(sel.value); preview.textContent = `${present.length} 人分 ${n} 隊，每隊約 ${Math.floor(present.length / n)}～${Math.ceil(present.length / n)} 人。隊伍依序：${EMBLEMS.slice(0, n).map((e) => ANIMAL_NAME[e]).join('、')}`; };
+    const start = h('button', {
+      class: 'btn gold', onclick: async () => {
+        const sizes = editor.value();
+        await patchPath(paths.meta(code), { phase: 'vote', settings: { captainCount: Number(sel.value), bindFriends: bind.checked, ...(sizes ? { sizes } : {}) } });
+        await publish(code, { scene: 'collecting', title: '投票選隊長', submittedCount: 0, totalCount: present.length });
+      },
+    }, '開始投票');
+    const editor = sizeEditor(present.length, {
+      title: '自己規定每隊人數', hint: '人數包含隊長。沒有勾選就平均分配，多出來的人隨機放到幾隊。',
+      label: (i) => [emblemBadge(EMBLEMS[i]), teamName(EMBLEMS[i])],
+      onChange: (ok) => { start.disabled = !ok; },
+    });
+    const upd = () => { const n = Number(sel.value); preview.textContent = `${present.length} 人分 ${n} 隊，每隊約 ${Math.floor(present.length / n)}～${Math.ceil(present.length / n)} 人。隊伍依序：${EMBLEMS.slice(0, n).map((e) => ANIMAL_NAME[e]).join('、')}`; editor.reset(n); };
     sel.addEventListener('change', upd); upd();
     const bind = h('input', { type: 'checkbox', checked: true }) as HTMLInputElement;
     view.appendChild(h('section', { class: 'panel' },
       h('h2', {}, '隊長選秀・設定'),
-      sel, preview,
+      sel, preview, editor.el,
       h('label', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start', marginTop: '10px' } }, bind,
         h('span', {}, '互選的好朋友先綁在一起',
           h('span', { class: 'muted', style: { display: 'block', fontWeight: '400', fontSize: '.9rem' } }, '填問卷時大家（包含隊長）也填「想和誰當隊友」。跟隊長互選的同學直接加入隊長那一隊；其他互選的兩人合成一張雙人卡，讓隊長一次選走。'))),
       h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
-        h('button', {
-          class: 'btn gold', onclick: async () => {
-            await patchPath(paths.meta(code), { phase: 'vote', settings: { captainCount: Number(sel.value), bindFriends: bind.checked } });
-            await publish(code, { scene: 'collecting', title: '投票選隊長', submittedCount: 0, totalCount: present.length });
-          },
-        }, '開始投票'),
+        start,
       ),
     ));
   }
@@ -177,7 +185,7 @@ export function mountDraft(ctx: RemoteContext): void {
             drawSlots();
           },
         }, h('option', { value: '' }, '（請選擇）'), ...present.map((sid) => h('option', { value: sid, selected: sid === cur }, `${sid} ${nameOf(sid)}${tally.counts[sid] ? `（${tally.counts[sid]}票）` : ''}`)));
-        slots.appendChild(h('div', { class: 'team-box' }, h('h3', {}, emblemBadge(EMBLEMS[i]), `${teamName(EMBLEMS[i])}隊長`), sel));
+        slots.appendChild(h('div', { class: 'team-box' }, h('h3', {}, emblemBadge(EMBLEMS[i]), `${teamName(EMBLEMS[i])}隊長${meta.settings?.sizes ? `（全隊 ${meta.settings.sizes[i]} 人）` : ''}`), sel));
       });
     };
     drawSlots();
@@ -370,7 +378,7 @@ export function mountDraft(ctx: RemoteContext): void {
         const fb = faceOf(b);
         return { id, number: i + 1, lines: fa.lines, typeTitle: fa.typeTitle, size: 2, lines2: fb.lines, typeTitle2: fb.typeTitle };
       });
-      const state = createDraft(captainsList(), cards.map((c) => c.id), defaultRng, { sizes, mates });
+      const state = createDraft(captainsList(), cards.map((c) => c.id), defaultRng, { sizes, mates, totals: meta.settings?.sizes });
       await savePriv({ cardOwner });
       if (!(await commitIfSeq(draftPath, 0, { state }))) { toast('另一台遙控已經開始選卡了'); return; }
       await patchPath(paths.meta(code), { phase: 'drafting' });

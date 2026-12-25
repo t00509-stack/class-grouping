@@ -1,8 +1,17 @@
 import type { SizeSpec } from './types';
 
-/** 算出最平均的各組人數，由大到小排列，各組相差最多 1 */
+/** 老師自訂的各組人數合不合用：加起來剛好是出席人數，而且沒有人落單 */
+export function validSizes(n: number, sizes: number[]): boolean {
+  return sizes.length > 0 && sizes.every((s) => Number.isInteger(s) && s >= 2) && sizes.reduce((a, s) => a + s, 0) === n;
+}
+
+/** 算出最平均的各組人數，由大到小排列，各組相差最多 1；老師自訂人數時照老師的順序 */
 export function groupSizes(n: number, spec: SizeSpec): number[] {
   if (n <= 0) return [];
+  if (spec.by === 'sizes') {
+    if (!validSizes(n, spec.sizes)) throw new Error('各組人數加起來要等於出席人數，而且每組至少 2 人');
+    return [...spec.sizes];
+  }
   const raw = spec.by === 'size'
     ? Math.max(1, Math.round(n / Math.max(1, spec.size)))
     : Math.min(Math.max(1, spec.count), n);

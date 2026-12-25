@@ -195,7 +195,7 @@ export class DisplayRenderer {
   private draftBoard(box: HTMLElement, s: PublicState): void {
     const d = s.draft;
     const cards = s.cards ?? [];
-    const top = h('div', { class: 'draft-top' });
+    const top = h('div', { class: (d?.teams.length ?? 0) > 4 ? 'draft-top many' : 'draft-top' });
     const roundEl = h('div', { class: 'round-badge' });
     top.appendChild(roundEl);
     this.teamChips = (d?.teams ?? []).map((t) => {

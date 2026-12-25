@@ -37,6 +37,7 @@ export interface RoomMeta { owner: string; mode: Mode; createdAt: number; phase:
 export interface RoomSettings {
   size?: number; // 意願配對：每組人數
   count?: number; // 意願配對：組數
+  sizes?: number[]; // 老師規定的各組（隊）人數，依組別順序；沒有就平均分配
   captainCount?: number; // 隊長選秀：隊長人數 N
   bindFriends?: boolean; // 隊長選秀：互選的同學先綁在一起
   questionIds?: string[]; // 本次問卷題目

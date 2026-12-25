@@ -8,7 +8,7 @@ export const EMBLEMS: readonly Emblem[] = ['兔', '貓', '狗', '狐', '鴨', '�
 /** 六隊的動物；資料裡只存一個字，畫面上用全名 */
 export const ANIMAL_NAME: Record<Emblem, string> = { 兔: '兔子', 貓: '貓咪', 狗: '狗狗', 狐: '狐狸', 鴨: '小鴨', 熊: '浣熊' };
 export const teamName = (e: Emblem): string => `${ANIMAL_NAME[e]}隊`;
-export type SizeSpec = { by: 'size'; size: number } | { by: 'count'; count: number };
+export type SizeSpec = { by: 'size'; size: number } | { by: 'count'; count: number } | { by: 'sizes'; sizes: number[] };
 export interface MatchResult {
   units: StudentId[][]; // 每個長度 2 或 3（人數 < 2 時可為 1）
   groups: StudentId[][]; // 最終大組
