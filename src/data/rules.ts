@@ -7,7 +7,7 @@ export interface Rules { name: string; intro: string; steps: RuleStep[]; promise
 const PROMISES = [
   '你選了誰、誰選了你，只有老師看得到',
   '大螢幕不會出現誰先被選、誰最後被選',
-  '每組人數平均，沒有人落單',
+  '每組人數先講好，沒有人落單',
 ];
 
 /** 兩種分組方式的規則（學生看得懂的版本）。bindFriends：隊長選秀是否開啟「互選綁定」 */

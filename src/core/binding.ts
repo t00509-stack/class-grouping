@@ -12,8 +12,10 @@ export interface Binding {
 /**
  * 保證放得下的雙人卡數量：用最小隊伍人數保守估計，
  * 不論之後各隊人數怎麼分配，每隊空位 r 都至少能放 floor(r/2) 張雙人卡。
+ * 老師規定了各隊人數（fixed）時，直接照每一隊的人數算。
  */
-export function pairCapacity(people: number, teams: number, mates: number[]): number {
+export function pairCapacity(people: number, teams: number, mates: number[], fixed?: number[]): number {
+  if (fixed) return mates.reduce((sum, m, i) => sum + Math.max(0, Math.floor((fixed[i] - 1 - m) / 2)), 0);
   const totals = groupSizes(people, { by: 'count', count: teams });
   const tmin = Math.min(...totals);
   return mates.reduce((sum, m) => sum + Math.max(0, Math.floor((tmin - 1 - m) / 2)), 0);
@@ -21,7 +23,7 @@ export function pairCapacity(people: number, teams: number, mates: number[]): nu
 
 const isMutual = (p: Prefs, a: StudentId, b: StudentId) => (p[a] ?? []).includes(b) && (p[b] ?? []).includes(a);
 
-export function bindFriends(captains: StudentId[], players: StudentId[], prefs: Prefs, rng: Rng): Binding {
+export function bindFriends(captains: StudentId[], players: StudentId[], prefs: Prefs, rng: Rng, fixed?: number[]): Binding {
   const p = sanitizePrefs(prefs, [...captains, ...players]);
   // 同分時依隨機順序，不偏袒座號
   const order = new Map(shuffle([...captains, ...players], rng).map((s, i) => [s, i]));
@@ -38,7 +40,7 @@ export function bindFriends(captains: StudentId[], players: StudentId[], prefs: 
   }
 
   const people = captains.length + players.length;
-  const limit = pairCapacity(people, captains.length, captains.map((c) => (captainMates[c] ? 1 : 0)));
+  const limit = pairCapacity(people, captains.length, captains.map((c) => (captainMates[c] ? 1 : 0)), fixed);
   const rest = players.filter((s) => !taken.has(s));
   const edges: { a: StudentId; b: StudentId; s: number }[] = [];
   for (let i = 0; i < rest.length; i++)

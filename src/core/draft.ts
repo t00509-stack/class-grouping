@@ -17,6 +17,7 @@ export interface DraftState {
 export interface DraftOptions {
   sizes?: Record<string, number>;
   mates?: Record<StudentId, StudentId[]>; // 選卡前就跟隊長同隊的隊友
+  totals?: number[]; // 老師規定的各隊總人數（含隊長），依隊伍順序；沒給就平均分配
 }
 export interface Resolution {
   assigned: { team: number; card: string }[];
@@ -65,17 +66,19 @@ export function createDraft(captains: StudentId[], cardIds: string[], rng: Rng, 
   for (const c of cardIds) if ((opts.sizes?.[c] ?? 1) > 1) sizes[c] = opts.sizes![c];
   const mateCount = (c: StudentId) => opts.mates?.[c]?.length ?? 0;
   const people = captains.length + captains.reduce((a, c) => a + mateCount(c), 0) + cardIds.reduce((a, c) => a + (sizes[c] ?? 1), 0);
-  const totals = groupSizes(people, { by: 'count', count: captains.length });
+  const fixed = opts.totals;
+  if (fixed && fixed.length !== captains.length) throw new Error('隊伍數和規定的人數對不起來');
+  const totals = groupSizes(people, fixed ? { by: 'sizes', sizes: fixed } : { by: 'count', count: captains.length });
   const pairs = Object.keys(sizes).length;
-  // 隨機分配各隊人數；確認雙人卡放得下（一般情況第一次就成立）
+  // 老師規定人數就照規定，否則隨機分配各隊人數；確認雙人卡放得下（一般情況第一次就成立）
   let caps: number[] = [];
   for (let attempt = 0; attempt < 40; attempt++) {
-    const order = shuffle(totals, rng);
+    const order = fixed ? totals : shuffle(totals, rng);
     caps = captains.map((c, i) => order[i] - 1 - mateCount(c));
     if (caps.every((x) => x >= 0) && pairs <= caps.reduce((a, x) => a + Math.floor(x / 2), 0)) break;
     caps = [];
   }
-  if (!caps.length) throw new Error('綁在一起的同學太多，沒辦法平均分隊；請減少綁定');
+  if (!caps.length) throw new Error('綁在一起的同學太多，放不進各隊的人數；請減少綁定');
   return {
     round: 1,
     teams: captains.map((captain, i) => ({

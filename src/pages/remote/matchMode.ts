@@ -8,6 +8,7 @@ import { paths, type RoomMeta, type Submission } from '../../firebase/schema';
 import { emblemBadge } from '../../art/emblem';
 import { toPublicGroups, groupLabel, normalizeMatchDraft } from './publicView';
 import { prefsEditor } from './prefsEditor';
+import { sizeEditor } from './sizeEditor';
 import { confirmEnd, type RemoteContext } from './context';
 
 export function mountMatch(ctx: RemoteContext): void {
@@ -46,11 +47,24 @@ export function mountMatch(ctx: RemoteContext): void {
   }
 
   function renderSettings() {
-    let spec: SizeSpec = { by: 'size', size: 4 };
+    let spec: { by: 'size'; size: number } | { by: 'count'; count: number } = { by: 'size', size: 4 };
     const preview = h('p', { class: 'muted' });
+    const start = h('button', {
+      class: 'btn gold', onclick: async () => {
+        const sizes = editor.value();
+        await patchPath(paths.meta(code), { phase: 'prefs', settings: sizes ? { sizes } : spec.by === 'size' ? { size: spec.size } : { count: spec.count } });
+        await publish(code, { scene: 'collecting', title: '填寫志願中', submittedCount: 0, totalCount: present.length });
+      },
+    }, '開始填志願');
+    const editor = sizeEditor(present.length, {
+      title: '自己規定每組人數', hint: '沒有勾選就平均分配。',
+      label: (i) => [emblemBadge(EMBLEMS[i % EMBLEMS.length]), groupLabel(i)],
+      onChange: (ok) => { start.disabled = !ok; },
+    });
     const update = () => {
       const sizes = groupSizes(present.length, spec);
       preview.textContent = `${present.length} 人 → ${sizes.length} 組：${sizes.join('、')} 人`;
+      editor.reset(sizes.length);
     };
     const sizeSel = h('select', { onchange: () => { spec = { by: 'size', size: Number(sizeSel.value) }; countSel.value = ''; update(); } },
       ...[3, 4, 5, 6].map((n) => h('option', { value: String(n), selected: n === 4 }, `每組約 ${n} 人`)));
@@ -62,14 +76,9 @@ export function mountMatch(ctx: RemoteContext): void {
     view.appendChild(h('section', { class: 'panel' },
       h('h2', {}, '意願配對・設定'),
       h('div', { class: 'row' }, h('div', { class: 'grow' }, sizeSel), h('div', { class: 'grow' }, countSel)),
-      preview,
+      preview, editor.el,
       h('div', { class: 'row', style: { justifyContent: 'flex-end' } },
-        h('button', {
-          class: 'btn gold', onclick: async () => {
-            await patchPath(paths.meta(code), { phase: 'prefs', settings: spec.by === 'size' ? { size: spec.size } : { count: spec.count } });
-            await publish(code, { scene: 'collecting', title: '填寫志願中', submittedCount: 0, totalCount: present.length });
-          },
-        }, '開始填志願'),
+        start,
       ),
     ));
   }
@@ -109,8 +118,8 @@ export function mountMatch(ctx: RemoteContext): void {
 
   async function generate() {
     try {
-      const s = (await readPath<{ size?: number; count?: number }>(`${paths.meta(code)}/settings`)) ?? {};
-      const spec: SizeSpec = s.count ? { by: 'count', count: s.count } : { by: 'size', size: s.size ?? 4 };
+      const s = (await readPath<{ size?: number; count?: number; sizes?: number[] }>(`${paths.meta(code)}/settings`)) ?? {};
+      const spec: SizeSpec = s.sizes ? { by: 'sizes', sizes: s.sizes } : s.count ? { by: 'count', count: s.count } : { by: 'size', size: s.size ?? 4 };
       draft = matchGroups(present, prefsOf(), spec, defaultRng);
       await writePath(`${paths.private(code)}/matchDraft`, { ...draft, count: draft.groups.length });
       await patchPath(paths.meta(code), { phase: 'matchReview' });
