@@ -1,0 +1,48 @@
+{
+  "rules": {
+    "teachers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && data.child('meta/owner').val() === auth.uid",
+        ".write": "auth != null && (data.child('meta/owner').val() === auth.uid || (!data.exists() && newData.child('meta/owner').val() === auth.uid))",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/)",
+        "meta": {
+          ".read": "auth != null",
+          ".validate": "newData.hasChildren(['owner', 'mode', 'createdAt', 'phase'])"
+        },
+        "roster": { ".read": "auth != null" },
+        "captains": { ".read": "auth != null" },
+        "public": { ".read": "auth != null" },
+        "claims": {
+          ".read": "auth != null",
+          "$sid": {
+            ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('rooms/' + $code + '/roster/' + $sid).exists()",
+            ".validate": "newData.isString()"
+          }
+        },
+        "submissions": {
+          "$sid": {
+            ".read": "auth != null && root.child('rooms/' + $code + '/claims/' + $sid).val() === auth.uid",
+            ".write": "auth != null && newData.exists() && root.child('rooms/' + $code + '/claims/' + $sid).val() === auth.uid",
+            ".validate": "newData.hasChild('at')"
+          }
+        },
+        "picks": {
+          "$round": {
+            "$team": {
+              ".read": "auth != null && root.child('rooms/' + $code + '/claims/' + root.child('rooms/' + $code + '/captains/' + $team).val()).val() === auth.uid",
+              ".write": "auth != null && root.child('rooms/' + $code + '/meta/phase').val() === 'drafting' && root.child('rooms/' + $code + '/claims/' + root.child('rooms/' + $code + '/captains/' + $team).val()).val() === auth.uid",
+              ".validate": "newData.isString()"
+            }
+          }
+        },
+        "private": {}
+      }
+    }
+  }
+}
