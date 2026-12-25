@@ -9,8 +9,8 @@ describe('toPublicGroups', () => {
     const r: MatchResult = { units: [['03', '01'], ['02', '04'], ['05']], groups: [['03', '01', '05'], ['04', '02']], needsReview: ['05'] };
     const out = toPublicGroups(r, roster);
     expect(out).toEqual([
-      { emblem: '梅', label: '第一組', members: ['甲', '丙', '戊'] },
-      { emblem: '蘭', label: '第二組', members: ['乙', '丁'] },
+      { emblem: '兔', label: '第一組', members: ['甲', '丙', '戊'] },
+      { emblem: '貓', label: '第二組', members: ['乙', '丁'] },
     ]);
     const json = JSON.stringify(out);
     expect(json).not.toMatch(/needsReview|score|prefs|units|"0[1-5]"/);
@@ -19,7 +19,7 @@ describe('toPublicGroups', () => {
     const groups = Array.from({ length: 8 }, (_, i) => [String(i + 1).padStart(2, '0')]);
     const r8 = Object.fromEntries(groups.flat().map((s) => [s, `S${s}`]));
     const out = toPublicGroups({ units: groups, groups, needsReview: [] }, r8);
-    expect(out.map((g) => g.emblem)).toEqual(['梅', '蘭', '竹', '菊', '松', '荷', '梅', '蘭']);
+    expect(out.map((g) => g.emblem)).toEqual(['兔', '貓', '狗', '狐', '鴨', '熊', '兔', '貓']);
     expect(out[7].label).toBe('第八組');
   });
 });
@@ -89,7 +89,7 @@ describe('normalizers (Firebase drops empty arrays)', () => {
     expect(() => d.groups.findIndex((g) => g.includes('03'))).not.toThrow();
   });
   it('normalizePublicState fills reveal members and team card lists', () => {
-    const s = normalizePublicState({ scene: 'finale', reveal: [{ emblem: '梅', captainName: '甲' } as never], draft: { teams: [{ emblem: '梅', captainName: '甲', cap: 0 }] } as never });
+    const s = normalizePublicState({ scene: 'finale', reveal: [{ emblem: '兔', captainName: '甲' } as never], draft: { teams: [{ emblem: '兔', captainName: '甲', cap: 0 }] } as never });
     expect(s.reveal![0].members).toEqual([]);
     expect(s.draft!.teams[0].cardIds).toEqual([]);
     expect(s.draft!.waitingTeams).toEqual([]);

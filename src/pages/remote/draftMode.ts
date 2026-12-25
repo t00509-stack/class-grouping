@@ -5,7 +5,7 @@ import { createDraft, awaiting, submitPick, skipTeam, allPicked, resolve, fits, 
 import { bindFriends, type Binding } from '../../core/binding';
 import { buildCardFace } from '../../core/quiz';
 import { defaultRng, shuffle, mulberry32 } from '../../core/rng';
-import { EMBLEMS, type StudentId } from '../../core/types';
+import { ANIMAL_NAME, EMBLEMS, teamName, type StudentId } from '../../core/types';
 import { DEFAULT_QUESTIONS, type Question } from '../../data/questionBank';
 import { watch, patchPath, writePath, readPath, publish, submitOnBehalf, endRoom, commitIfSeq } from '../../firebase/room';
 import { paths, type RoomMeta, type Submission, type PublicCard, type PublicState } from '../../firebase/schema';
@@ -128,7 +128,7 @@ export function mountDraft(ctx: RemoteContext): void {
     const max = Math.min(6, Math.floor(present.length / 2));
     const sel = h('select', {}, ...Array.from({ length: Math.max(1, max - 1) }, (_, i) => i + 2).map((n) => h('option', { value: String(n), selected: n === Math.min(4, max) }, `${n} 位隊長（${n} 隊）`)));
     const preview = h('p', { class: 'muted' });
-    const upd = () => { const n = Number(sel.value); preview.textContent = `${present.length} 人分 ${n} 隊，每隊約 ${Math.floor(present.length / n)}～${Math.ceil(present.length / n)} 人。隊徽依序：${EMBLEMS.slice(0, n).join('、')}`; };
+    const upd = () => { const n = Number(sel.value); preview.textContent = `${present.length} 人分 ${n} 隊，每隊約 ${Math.floor(present.length / n)}～${Math.ceil(present.length / n)} 人。隊伍依序：${EMBLEMS.slice(0, n).map((e) => ANIMAL_NAME[e]).join('、')}`; };
     sel.addEventListener('change', upd); upd();
     const bind = h('input', { type: 'checkbox', checked: true }) as HTMLInputElement;
     view.appendChild(h('section', { class: 'panel' },
@@ -177,7 +177,7 @@ export function mountDraft(ctx: RemoteContext): void {
             drawSlots();
           },
         }, h('option', { value: '' }, '（請選擇）'), ...present.map((sid) => h('option', { value: sid, selected: sid === cur }, `${sid} ${nameOf(sid)}${tally.counts[sid] ? `（${tally.counts[sid]}票）` : ''}`)));
-        slots.appendChild(h('div', { class: 'team-box' }, h('h3', {}, emblemBadge(EMBLEMS[i]), `${EMBLEMS[i]}隊隊長`), sel));
+        slots.appendChild(h('div', { class: 'team-box' }, h('h3', {}, emblemBadge(EMBLEMS[i]), `${teamName(EMBLEMS[i])}隊長`), sel));
       });
     };
     drawSlots();
@@ -460,7 +460,7 @@ export function mountDraft(ctx: RemoteContext): void {
         h('button', { class: 'btn secondary small', onclick: () => proxyPick(i) }, '代選'),
         h('button', {
           class: 'btn secondary small', onclick: async () => {
-            if (!(await confirmDialog(`讓${t.emblem}隊這一輪跳過？`, '跳過'))) return;
+            if (!(await confirmDialog(`讓${teamName(t.emblem)}這一輪跳過？`, '跳過'))) return;
             // 對話框開著時狀態可能已經變了（隊長剛好送出、或已經亮牌），重新確認
             const cur = dstate();
             if (busy || !cur || cur.round !== base.round || !awaiting(cur).includes(i) || livePicks[String(i)]) {
@@ -479,7 +479,7 @@ export function mountDraft(ctx: RemoteContext): void {
           },
         }, '本輪跳過')) : null;
       boxes.appendChild(h('div', { class: 'team-box' },
-        h('h3', {}, emblemBadge(t.emblem), `${t.emblem}隊・${nameOf(t.captain)}`),
+        h('h3', {}, emblemBadge(t.emblem), `${teamName(t.emblem)}・${nameOf(t.captain)}`),
         h('div', {}, `${teamPeople(base, i)}／${teamPeople(base, i) + roomLeft(base, i)} 人　`, status),
         h('div', { class: 'muted', style: { fontSize: '.85rem' } }, teamMembers(base, i, priv.cardOwner ?? {}).map(nameOf).join('、')),
         actions));
@@ -509,7 +509,7 @@ export function mountDraft(ctx: RemoteContext): void {
     modal = true;
     clear(view);
     view.appendChild(h('section', { class: 'panel' },
-      h('h2', {}, `替${base.teams[team].emblem}隊代選`),
+      h('h2', {}, `替${teamName(base.teams[team].emblem)}代選`),
       h('div', { class: 'card-preview' }, ...remaining.map((c) => h('button', {
         style: { all: 'unset', cursor: 'pointer' },
         onclick: async () => { modal = false; await writePath(paths.pick(code, base.round, team), c.id); render(); },

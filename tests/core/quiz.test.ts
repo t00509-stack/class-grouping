@@ -12,7 +12,7 @@ describe('quiz data', () => {
     expect(PERSONALITY_TYPES.length).toBe(6);
     expect(new Set(PERSONALITY_TYPES.map((t) => t.emblem)).size).toBe(6);
     expect(PERSONALITY_TYPES.map((t) => t.title)).toEqual([
-      '梅・破冰先鋒', '蘭・細心守護', '竹・沉穩軍師', '菊・自在創意', '松・可靠支柱', '荷・溫和調和',
+      '狗狗・破冰先鋒', '兔子・細心守護', '貓咪・沉穩軍師', '狐狸・自在創意', '浣熊・可靠支柱', '小鴨・溫和調和',
     ]);
     for (const t of PERSONALITY_TYPES) expect(t.blurb.length).toBeGreaterThan(4);
   });
@@ -34,14 +34,14 @@ describe('quiz data', () => {
 });
 
 describe('computeType', () => {
-  it('all 竹-leaning answers -> 竹', () => {
+  it('all 貓-leaning answers -> 貓', () => {
     const answers: Record<string, number> = {};
     for (const q of personality) {
-      const idx = q.options.findIndex((o) => (o.typeScores?.['竹'] ?? 0) > 0);
+      const idx = q.options.findIndex((o) => (o.typeScores?.['貓'] ?? 0) > 0);
       expect(idx).toBeGreaterThanOrEqual(0);
       answers[q.id] = idx;
     }
-    expect(computeType(DEFAULT_QUESTIONS, answers, mulberry32(1))?.emblem).toBe('竹');
+    expect(computeType(DEFAULT_QUESTIONS, answers, mulberry32(1))?.emblem).toBe('貓');
   });
   it('null when no personality questions', () => {
     expect(computeType(interest, { [interest[0].id]: 0 }, mulberry32(1))).toBeNull();

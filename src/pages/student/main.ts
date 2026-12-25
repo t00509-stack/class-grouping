@@ -5,12 +5,13 @@ import { watch, claimName, findMyClaim, readPath } from '../../firebase/room';
 import { paths, type RoomMeta } from '../../firebase/schema';
 import type { StudentId } from '../../core/types';
 import { emblemBadge } from '../../art/emblem';
-import { swayLeaves } from '../../anim';
+import { mascot } from '../../art/mascot';
+import { EMBLEMS } from '../../core/types';
 import { rulesButton } from '../../ui/rules';
 import './student.css';
 
 const app = document.getElementById('app')!;
-installPaper(23);
+installPaper();
 
 export interface StudentContext {
   code: string;
@@ -85,7 +86,7 @@ function pickName(code: string, roster: Record<StudentId, string>) {
 function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, string>) {
   clear(app);
   let lastMeta: RoomMeta | null = null;
-  const header = h('div', { class: 'student-head' }, emblemBadge('竹'), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)),
+  const header = h('div', { class: 'student-head' }, emblemBadge('兔'), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)),
     rulesButton(() => ({ mode: lastMeta?.mode ?? 'match', bindFriends: lastMeta?.settings?.bindFriends })));
   // 單機模式：大家輪流用同一台裝置，填完換下一位
   const nextBar = isLocalMode() ? h('div', { class: 'next-student' },
@@ -98,7 +99,6 @@ function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, strin
       },
     }, '換下一位同學'),
   ) : null;
-  swayLeaves(header.querySelector('svg')!);
   const root = h('div');
   app.appendChild(h('div', { class: 'wrap' }, header, root, nextBar));
   let phase = '';
@@ -160,7 +160,7 @@ function captainLink(code: string, sid: StudentId): HTMLElement {
 }
 
 export function waiting(root: HTMLElement, text: string, extra?: HTMLElement) {
-  const art = h('div', { class: 'waiting-art' }, emblemBadge('梅'), emblemBadge('蘭'), emblemBadge('竹'), emblemBadge('菊'));
+  const art = h('div', { class: 'waiting-art' }, ...EMBLEMS.map((e) => mascot(e)));
   root.appendChild(h('div', { class: 'panel center' }, art, h('h2', {}, text), extra ?? null));
 }
 

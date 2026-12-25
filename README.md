@@ -1,4 +1,4 @@
-# 梅蘭竹菊・班級分組系統
+# 森林好朋友・班級分組系統
 
 > 沒有人落單，也沒有人被當眾看出是「最後才被挑的」。
 
@@ -17,7 +17,7 @@
 | 學生頁 | `student.html?room=房號` | 學生填志願、投票、問卷 |
 | 隊長選卡頁 | `captain.html?room=房號` | 隊長暗選卡牌 |
 
-美術全部用程式即時繪製（SVG＋Web Animations），沒有任何外部圖片；系統設定「減少動態效果」時會自動關閉動畫。
+背景、隊徽、匾額、卡牌與吉祥物是用 Blender 預先算好的圖（見〈美術圖片〉），小腳印、光效與印章用程式即時繪製；系統設定「減少動態效果」時會自動關閉動畫。
 
 ## 第一次使用
 
@@ -69,3 +69,16 @@ npm run dev
 資料保存：結束房間時，問卷答案、志願、票數全部刪除，只把分組結果存到老師帳號底下；超過 24 小時沒結束的房間，下次老師登入時自動清除。
 
 設計文件：[docs/superpowers/specs/2026-11-29-class-grouping-design.md](docs/superpowers/specs/2026-11-29-class-grouping-design.md)
+
+## 美術圖片
+
+`src/assets/art/` 的圖都是用 Blender 預先算好的（森林、隊徽、匾額、木框、卡牌、筊杯、吉祥物），網頁只負責平移與淡入淡出，所以平板也跑得動。要改圖時：
+
+```bash
+python scripts/art/render_scene.py <glb資料夾> <貼圖資料夾> <輸出資料夾> wide 1 40   # 也可以是 tall、frame-maple
+python scripts/art/render_ui.py <輸出資料夾>                                        # 隊徽圓框、匾額、木框、卡牌、筊杯
+python scripts/art/render_mascots.py <glb資料夾> <輸出資料夾>                         # 六隊的動物
+python scripts/art/clouds.py                                                          # 天空的雲
+```
+
+森林與吉祥物的模型來自老師購買的 Unity 素材包。授權只允許內嵌在作品裡、不能散布模型檔，所以**這個儲存庫只放算好的圖，請不要把 glb 或原始貼圖加進來**。圖片重算後若瀑布、湖面位置有變，要同步調整 `src/art/forest.ts` 的 `WIDE`／`TALL` 座標。

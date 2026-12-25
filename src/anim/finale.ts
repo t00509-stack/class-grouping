@@ -1,22 +1,11 @@
-import type { Emblem } from '../core/types';
+import { teamName, type Emblem } from '../core/types';
 import { emblemBadge } from '../art/emblem';
-import { cardBack } from '../art/card';
+import { ART } from '../art/images';
+import { setMood } from '../art/mascot';
+import { burst } from './fx';
 import { play, reducedMotion, wait, EASE_BOUNCE } from './motion';
 
 const STRIPS = 7;
-
-let backUrl = '';
-/** 卡背只畫一次，轉成圖片給每一條遮罩共用，避免幾百個 SVG */
-function cardBackUrl(): string {
-  if (backUrl) return backUrl;
-  try {
-    const xml = new XMLSerializer().serializeToString(cardBack());
-    backUrl = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}")`;
-  } catch {
-    backUrl = 'linear-gradient(160deg, #9B2B27, #4A1111)';
-  }
-  return backUrl;
-}
 
 interface Slot { slot: HTMLElement; cover: HTMLElement; strips: HTMLElement[]; front: HTMLElement }
 
@@ -38,7 +27,6 @@ function makeSlot(name: string): Slot {
     inner.className = 'finale-strip-inner';
     inner.style.width = `${STRIPS * 100}%`;
     inner.style.left = `${-k * 100}%`;
-    inner.style.backgroundImage = cardBackUrl();
     strip.appendChild(inner);
     cover.appendChild(strip);
     strips.push(strip);
@@ -95,14 +83,15 @@ function sparkle(s: Slot): Promise<void> {
 export async function finale(stage: HTMLElement, teams: { emblem: Emblem; names: string[] }[]): Promise<void> {
   const board = document.createElement('div');
   board.className = 'finale-board';
+  board.style.setProperty('--card-back', `url("${ART.cardBack}")`);
   stage.appendChild(board);
   const cols = teams.map((t) => {
     const col = document.createElement('section');
-    col.className = `finale-team team-${t.emblem}`;
+    col.className = `finale-team framed team-${t.emblem}`;
     const badge = emblemBadge(t.emblem);
     badge.classList.add('finale-badge');
     const title = document.createElement('h3');
-    title.textContent = `${t.emblem}隊`;
+    title.textContent = teamName(t.emblem);
     const list = document.createElement('div');
     list.className = 'finale-cards';
     const slots = t.names.map((n) => makeSlot(n));
@@ -115,7 +104,6 @@ export async function finale(stage: HTMLElement, teams: { emblem: Emblem; names:
     for (const c of cols) for (const s of c.slots) s.cover.remove();
     return;
   }
-  for (const c of cols) c.badge.style.opacity = '0';
   const maxLen = Math.max(0, ...cols.map((c) => c.slots.length));
   for (let i = 0; i < maxLen; i++) {
     const row = cols.map((c) => c.slots[i]).filter((s): s is Slot => !!s);
@@ -129,8 +117,11 @@ export async function finale(stage: HTMLElement, teams: { emblem: Emblem; names:
     await wait(220);
   }
   await Promise.all(cols.map((c, i) => play(c.badge, [
-    { transform: 'scale(0.3) rotate(-30deg)', opacity: 0 },
-    { transform: 'scale(1.12) rotate(4deg)', opacity: 1, offset: 0.7 },
-    { transform: 'scale(1) rotate(0deg)', opacity: 1 },
+    { transform: 'scale(1) rotate(0deg)' },
+    { transform: 'scale(0.8) rotate(-14deg)', offset: 0.25 },
+    { transform: 'scale(1.18) rotate(6deg)', offset: 0.7 },
+    { transform: 'scale(1) rotate(0deg)' },
   ], { duration: 900, delay: i * 120, easing: EASE_BOUNCE })));
+  // 全部揭曉：各隊吉祥物跳起來慶祝
+  await Promise.all(cols.map((c, i) => wait(i * 180).then(() => { setMood(c.badge, 'cheer'); return burst(c.col, { stars: 16 }); })));
 }

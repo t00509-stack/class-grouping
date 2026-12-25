@@ -18,7 +18,7 @@ export function computeType(
 ): PersonalityType | null {
   const ps = questions.filter((q) => q.kind === 'personality');
   if (ps.length === 0) return null;
-  const totals: Record<Emblem, number> = { 梅: 0, 蘭: 0, 竹: 0, 菊: 0, 松: 0, 荷: 0 };
+  const totals: Record<Emblem, number> = { 兔: 0, 貓: 0, 狗: 0, 狐: 0, 鴨: 0, 熊: 0 };
   for (const q of ps) {
     const a = answers[q.id];
     if (typeof a !== 'number') continue;
