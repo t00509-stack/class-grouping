@@ -1,10 +1,10 @@
 .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .names .chip { justify-content: center; }
-.student-head { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.student-head { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding: 8px 14px; border-radius: 16px; border: 2px solid var(--gold); background: linear-gradient(180deg, rgba(255, 252, 242, .95), rgba(243, 231, 204, .95)); box-shadow: 0 3px 0 #8A6A25, 0 12px 20px rgba(40, 30, 10, .28); }
 .student-head svg { width: 60px; height: 60px; flex: none; }
-.student-head h2 { font-family: var(--font-name); color: var(--lacquer); text-shadow: 0 1px 0 #fff, 0 3px 12px rgba(255,255,255,.95); }
+.student-head h2 { font-family: var(--font-name); color: var(--lacquer); }
 .waiting-art { display: flex; justify-content: center; gap: 6px; margin: 20px 0; }
-.waiting-art svg { width: 68px; height: 68px; }
+.waiting-art .mascot { --pet: min(76px, 15vw); }
 .prefs-list li { cursor: grab; }
 .q-block { margin: 14px 0 22px; }
 .q-block h3 { font-size: 1.1rem; }

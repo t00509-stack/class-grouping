@@ -3,7 +3,7 @@ import { plant, emblemBadge, seal, cardFace, pairCardFace, cardBack, jiaobeiPiec
 import { installNatureFrame, installPaper } from '../ui/components';
 import { EMBLEMS } from '../core/types';
 
-installPaper(7);
+installPaper();
 installNatureFrame();
 const app = document.getElementById('app')!;
 app.className = 'wrap';

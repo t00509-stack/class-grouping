@@ -5,12 +5,14 @@ import { watch, claimName, findMyClaim, readPath } from '../../firebase/room';
 import { paths, type RoomMeta } from '../../firebase/schema';
 import type { StudentId } from '../../core/types';
 import { emblemBadge } from '../../art/emblem';
+import { mascot } from '../../art/mascot';
+import { EMBLEMS } from '../../core/types';
 import { swayLeaves } from '../../anim';
 import { rulesButton } from '../../ui/rules';
 import './student.css';
 
 const app = document.getElementById('app')!;
-installPaper(23);
+installPaper();
 
 export interface StudentContext {
   code: string;
@@ -160,7 +162,7 @@ function captainLink(code: string, sid: StudentId): HTMLElement {
 }
 
 export function waiting(root: HTMLElement, text: string, extra?: HTMLElement) {
-  const art = h('div', { class: 'waiting-art' }, emblemBadge('梅'), emblemBadge('蘭'), emblemBadge('竹'), emblemBadge('菊'));
+  const art = h('div', { class: 'waiting-art' }, ...EMBLEMS.map((e) => mascot(e)));
   root.appendChild(h('div', { class: 'panel center' }, art, h('h2', {}, text), extra ?? null));
 }
 

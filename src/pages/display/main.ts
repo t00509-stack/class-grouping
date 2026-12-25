@@ -8,8 +8,8 @@ import { normalizePublicState } from '../remote/publicView';
 import './display.css';
 
 const app = document.getElementById('app')!;
-installPaper(3);
-installNatureFrame({ bamboo: true });
+installPaper();
+installNatureFrame();
 
 /** 展示頁：只讀 /public，永遠不碰私密資料 */
 async function boot() {

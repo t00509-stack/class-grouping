@@ -1,7 +1,5 @@
 import './theme.css';
-import { sceneLayers } from '../art/scene';
-import { bambooGrove, blossomBranch, hangingWillow } from '../art/nature';
-import { mulberry32 } from '../core/rng';
+import { forestScene, mapleBranch } from '../art/forest';
 
 type Child = Node | string | null | undefined | false;
 type Props = Record<string, unknown> & { class?: string; style?: Partial<CSSStyleDeclaration> };
@@ -39,42 +37,20 @@ export function toast(msg: string, ms = 2600): void {
 }
 
 /**
- * 會慢慢變化的田園山水背景（每頁共用）：
- * 雲與山嵐飄移、柳枝擺動、飛鳥飛過、溪水閃光，光線從清晨、正午到黃昏循環。
+ * 會慢慢變化的森林背景（每頁共用）：湖中神樹、紅橋、寶塔、瀑布與青綠遠山。
+ * 雲和水在動、落葉飄下，光線從清晨、正午到黃昏循環。手機直拿時自動換成直幅的圖。
  */
-export function installPaper(seed = 7): void {
+export function installPaper(): void {
   if (document.querySelector('.scene')) return;
-  const L = sceneLayers(1920, 1080, mulberry32(seed));
-  const scene = h('div', { class: 'scene paper-bg', 'aria-hidden': 'true' },
-    L.sun, L.base, L.mist, L.clouds, L.birds, L.water, L.water2, L.willow,
-    h('div', { class: 'scene-tint dawn' }), h('div', { class: 'scene-tint dusk' }));
+  const scene = forestScene();
+  scene.setAttribute('aria-hidden', 'true');
   document.body.prepend(scene);
-  // 直式螢幕（手機）只看得到中間一段：改成靠右對齊，讓小橋流水留在畫面裡
-  const svgs = [...scene.querySelectorAll('svg')];
-  const portrait = window.matchMedia('(orientation: portrait)');
-  const fit = () => svgs.forEach((s) => s.setAttribute('preserveAspectRatio', portrait.matches ? 'xMaxYMid slice' : 'xMidYMid slice'));
-  fit();
-  portrait.addEventListener?.('change', fit);
 }
 
-/**
- * 自然框景：左上伸進來的梅枝、右上垂下的柳條、左右兩側的竹林，
- * 都會隨風輕輕擺動（只用 transform 動畫）。
- */
-export function installNatureFrame(opts: { bamboo?: boolean } = {}): void {
+/** 自然框景：左上角的楓枝，永遠在內容後面，不會擋到字 */
+export function installNatureFrame(): void {
   if (document.querySelector('.nature-frame')) return;
-  const frame = h('div', { class: `nature-frame${opts.bamboo ? ' with-bamboo' : ''}`, 'aria-hidden': 'true' });
-  if (opts.bamboo) {
-    frame.append(
-      h('div', { class: 'grove left' }, h('div', { class: 'sway' }, bambooGrove(3))),
-      h('div', { class: 'grove right' }, h('div', { class: 'sway' }, bambooGrove(8))),
-    );
-  }
-  frame.append(
-    h('div', { class: 'branch-wrap' }, blossomBranch(5)),
-    h('div', { class: 'willow-wrap' }, hangingWillow(9)),
-  );
-  document.body.appendChild(frame);
+  document.querySelector('.scene')?.after(h('div', { class: 'nature-frame', 'aria-hidden': 'true' }, mapleBranch()));
   document.body.classList.add('has-frame');
 }
 

@@ -3,7 +3,7 @@ import { firebaseConfig } from '../../firebase/config';
 import { initFirebase, signInStudent, isLocalMode } from '../../firebase/client';
 import { watch, findMyClaim, writePick, readPath } from '../../firebase/room';
 import { paths, type PublicState, type PublicCard } from '../../firebase/schema';
-import { emblemBadge, cardArt } from '../../art';
+import { emblemBadge, cardArt, mascot } from '../../art';
 import { EMBLEMS } from '../../core/types';
 import { canFit } from '../../core/draft';
 import { normalizePublicState } from '../remote/publicView';
@@ -13,7 +13,7 @@ import type { RoomMeta } from '../../firebase/schema';
 import './captain.css';
 
 const app = document.getElementById('app')!;
-installPaper(31);
+installPaper();
 
 async function boot() {
   const code = roomCodeFromUrl();
@@ -71,7 +71,7 @@ async function boot() {
     clear(head); clear(body);
     if (team === null) { body.appendChild(panel('你不是隊長', '這一頁只給隊長使用。')); return; }
     const emblem = EMBLEMS[team];
-    head.append(emblemBadge(emblem), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `${roster[mySid] ?? ''}`), h('h2', { style: { margin: '0' } }, `${emblem}隊隊長`)), rulesBtn, ...(nextBtn ? [nextBtn] : []));
+    head.append(emblemBadge(emblem), mascot(emblem), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `${roster[mySid] ?? ''}`), h('h2', { style: { margin: '0' } }, `${emblem}隊隊長`)), rulesBtn, ...(nextBtn ? [nextBtn] : []));
     const d = pub?.draft;
     if (!d || pub?.scene !== 'draftBoard') { body.appendChild(panel('等老師開始選卡…', '卡牌準備好後，這裡會出現所有卡。')); return; }
     if (d.phase === 'done') { body.appendChild(panel('選卡完成！', '看大螢幕，等老師揭曉名字吧！')); return; }
