@@ -545,10 +545,8 @@ def main():
     fog = (24, 135, .74, '#D3E8EC')
     if WHAT == 'wide':
         lake()
-        # 前景：左右兩側的草坡、燈籠、小鹿
+        # 前景：左右兩側的草坡、燈籠（會動的小動物由網頁疊上去）
         put('el_lamptall', -8.6, -8.9, h=2.5, rot=20)
-        put('el_deer_m', -6.6, -9.0, h=2.3, rot=70)
-        put('el_deer_m', -4.5, -9.3, h=1.75, rot=112)
         put('el_lamptall', 8.0, -8.9, h=2.5, rot=20)
         for x, y in [(-9.6, -9.5), (-7.6, -10.6), (9.4, -9.4), (7.3, -10.4), (3.2, -10.2), (-9.0, -7.9), (-2.8, -10.4)]:
             put(R.choice(['el_iris', 'el_rapeseed', 'el_iris']), x, y, h=R.uniform(.9, 1.4), rot=R.uniform(0, 360))

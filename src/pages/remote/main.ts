@@ -6,6 +6,7 @@ import { paths, type Mode, type RoomMeta } from '../../firebase/schema';
 import { parseRosterText, rosterToText } from './roster';
 import { mountRoomHeader } from './roomSetup';
 import type { RemoteContext } from './context';
+import { EMBLEMS } from '../../core/types';
 import { emblemBadge } from '../../art/emblem';
 import './remote.css';
 
@@ -22,8 +23,8 @@ async function boot() {
 function showLogin() {
   clear(app);
   app.appendChild(h('div', { class: 'wrap center' },
-    h('div', { class: 'hero' }, emblemBadge('梅'), emblemBadge('蘭'), emblemBadge('竹'), emblemBadge('菊')),
-    h('h1', { class: 'on-scene' }, '梅蘭竹菊・分組遙控'),
+    h('div', { class: 'hero' }, ...EMBLEMS.map((e) => emblemBadge(e))),
+    h('h1', { class: 'on-scene' }, '森林好朋友・分組遙控'),
     h('p', { class: 'on-scene' }, '老師專用。請用自己的 Google 帳號登入，名單只存在你的帳號底下。'),
     h('button', {
       class: 'btn gold', onclick: async () => {
@@ -53,7 +54,7 @@ async function showHome(uid: string) {
   const wrap = h('div', { class: 'wrap' });
   app.appendChild(wrap);
   wrap.appendChild(h('header', { class: 'row' },
-    h('h1', { class: 'grow on-scene' }, '梅蘭竹菊・分組遙控'),
+    h('h1', { class: 'grow on-scene' }, '森林好朋友・分組遙控'),
     isLocalMode()
       ? h('span', { class: 'small-note on-scene' }, '單機模式・資料只存在這台電腦')
       : h('button', { class: 'btn secondary small', onclick: async () => { await signOutTeacher(); showLogin(); } }, '登出'),

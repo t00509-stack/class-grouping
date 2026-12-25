@@ -29,7 +29,7 @@ import mascot5 from '../assets/art/mascot-5.webp';
 /** 用 Blender 算好的圖（產生方式見 scripts/art/） */
 export const ART = { wide, tall, clouds, maple, cardFront, cardBack, jiaobei };
 
-const byEmblem = <T>(a: T[]): Record<Emblem, T> => ({ 梅: a[0], 蘭: a[1], 竹: a[2], 菊: a[3], 松: a[4], 荷: a[5] });
+const byEmblem = <T>(a: T[]): Record<Emblem, T> => ({ 兔: a[0], 貓: a[1], 狗: a[2], 狐: a[3], 鴨: a[4], 熊: a[5] });
 export const BADGE = byEmblem([badge0, badge1, badge2, badge3, badge4, badge5]);
 export const MEDAL = byEmblem([medal0, medal1, medal2, medal3, medal4, medal5]);
 export const MEDAL_PLAIN = medal6;

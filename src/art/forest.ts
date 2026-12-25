@@ -1,6 +1,8 @@
 import { el, svgRoot, linear } from './svg';
 import { mulberry32 } from '../core/rng';
 import { ART } from './images';
+import { mascot } from './mascot';
+import type { Emblem } from '../core/types';
 
 /** 楓葉（跟神樹同色），給落葉用 */
 const LEAF = 'M0,-12L2.6,-6.4L7.6,-8.6L6.2,-3.4L11.6,-1.6L7,2L8,6.4L2.6,5.2L.7,8L.7,13H-.7V8L-2.6,5.2L-8,6.4L-7,2L-11.6,-1.6L-6.2,-3.4L-7.6,-8.6L-2.6,-6.4Z';
@@ -74,6 +76,19 @@ function drifters(): HTMLElement {
   return box;
 }
 
+/** 住在森林裡的小動物：位置是大圖上的百分比，外框跟大圖一樣置中裁切，所以會貼著草地 */
+type Critter = [emblem: Emblem, left: number, bottom: number, width: number, cls?: string];
+const CRITTERS_WIDE: Critter[] = [['鴨', 14, 25, 5, 'swim'], ['兔', 2.5, 1.5, 8.6], ['熊', 11.5, 3, 8.2], ['貓', 88, 2.5, 8.6]];
+const CRITTERS_TALL: Critter[] = [['鴨', 8, 21, 11, 'swim'], ['兔', 4, 5, 20], ['熊', 76, 7, 19]];
+function critters(list: Critter[], cls: string): HTMLElement {
+  return div(`critters ${cls}`, ...list.map(([e, left, bottom, width, extra]) => {
+    const pet = mascot(e);
+    const box = div(`critter ${extra ?? ''}`, pet);
+    box.style.cssText = `left:${left}%;bottom:${bottom}%;width:${width}%`;
+    return box;
+  }));
+}
+
 /** 整個森林背景：天空 → 太陽 → 雲 → 森林大圖 → 水、光、葉子 → 清晨與黃昏的光線 */
 export function forestScene(): HTMLElement {
   const land = document.createElement('picture');
@@ -92,7 +107,7 @@ export function forestScene(): HTMLElement {
   };
   return div('scene', div('scene-sun'), cloud('far'), cloud('near'), land,
     ...motionLayer(WIDE, 'only-wide'), ...motionLayer(TALL, 'only-tall'),
-    div('scene-mist'), drifters(), div('scene-tint dawn'), div('scene-tint dusk'));
+    div('scene-mist'), critters(CRITTERS_WIDE, 'wide only-wide'), critters(CRITTERS_TALL, 'tall only-tall'), drifters(), div('scene-tint dawn'), div('scene-tint dusk'));
 }
 
 /** 左上角伸進來的楓枝，在內容後面隨風輕輕擺動 */

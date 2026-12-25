@@ -1,8 +1,8 @@
 """用 Blender 算出介面上的立體元件（隊徽、匾額、木框面板、卡牌、筊杯），輸出成透明背景的圖。
 
-    python render_ui.py <植物圖資料夾> <輸出資料夾> [只算哪些，例如 badge,panel]
+    python render_ui.py <輸出資料夾> [只算哪些，例如 badge,panel]
 
-需要 `pip install bpy pillow scipy`（Python 3.13）。植物圖是 src/art 的六種植物輸出成 1024×1024 透明 PNG（0.png～5.png，順序同 EMBLEMS）。
+需要 `pip install bpy pillow scipy`（Python 3.13）。
 造型全部由這支程式產生，沒有使用外部素材。
 """
 import math
@@ -12,8 +12,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-PLANTS, OUT = sys.argv[1], sys.argv[2]
-ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else None
+OUT = sys.argv[1]
+ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None
 want = lambda n: ONLY is None or any(n.startswith(o) for o in ONLY)
 D = bpy.data
 
@@ -236,53 +236,31 @@ def save(name, size=None, shadow=None, lossy=90):
     print('OK', name, im.size, flush=True)
 
 
-RING = [(176, 38, 48), (112, 62, 142), (34, 112, 68), (206, 132, 22), (22, 82, 88), (206, 74, 112)]
+RING = [(206, 74, 112), (112, 62, 142), (30, 100, 150), (206, 92, 22), (208, 152, 20), (34, 112, 68)]  # 兔、貓、狗、狐、鴨、熊
+
+
+def paw(x, y, z, s, rot, m):
+    """小腳掌：一個大肉球、四個小肉球"""
+    c, n = math.cos(rot), math.sin(rot)
+    at = lambda px, py: (x + (px * c - py * n) * s, y + (px * n + py * c) * s, z)
+    ball(*at(0, -.28), .46 * s, m, .45)
+    for px, py, r in [(-.56, .2, .2), (-.2, .52, .22), (.2, .52, .22), (.56, .2, .2)]:
+        ball(*at(px, py), r * s, m, .5)
 
 
 def badge(i):
-    reset(900, 900, 2.28, 80)
+    """隊徽的圓框：動物是另外算的連續圖，由網頁疊在中間"""
+    reset(900, 900, 2.28, 64)
     G = gold()
     enamel = mat('enamel', RING[i], .16, coat=1, base2=tuple(int(c * .72) for c in RING[i]), scale=3)
-    lathe([(1.0, -.1), (1.03, .0), (1.02, .07), (.985, .115), (.94, .12), (.905, .09), (.895, .03)], G)
-    lathe([(.9, .035), (.70, .035)], enamel)
-    lathe([(.72, .03), (.715, .1), (.69, .135), (.655, .125), (.635, .07), (.63, .0)], G)
-    # 琺瑯環上的掐絲雲紋與金珠
-    for k in range(8):
-        a = 2 * math.pi * k / 8
-        ca, sa = math.cos(a), math.sin(a)
-        xf = lambda px, py: ((.805 + py) * ca - px * sa, (.805 + py) * sa + px * ca)
-        wire(spiral(-.085, .0, .055, 1.4, -.6, 1), .0095, G, .04, xf=xf)
-        wire(spiral(.085, .0, .055, 1.4, math.pi + .6, -1), .0095, G, .04, xf=xf)
-        wire([(-.04, -.03), (0, .05), (.04, -.03)], .0095, G, .04, xf=xf)
-        b = a + math.pi / 8
-        ball(.8 * math.cos(b), .8 * math.sin(b), .05, .026, G)
-    # 中間：牙白瓷盤，植物是淺浮雕
-    N = 700
-    src = Image.open(f'{PLANTS}/{i}.png').convert('RGBA')
-    big = Image.new('RGBA', (1400, 1400), (0, 0, 0, 0))
-    big.paste(src.resize((1300, 1300), Image.LANCZOS), (50, 50))
-    porcelain = Image.new('RGBA', (1400, 1400), (250, 243, 226, 255))
-    tex = Image.alpha_composite(porcelain, big).convert('RGB')
-    tex.save(f'{OUT}/_tex{i}.png')
-    al = np.asarray(big.resize((N, N), Image.LANCZOS))[..., 3].astype(np.float32) / 255
-    solid = (al > .55).astype(np.float32)
-    dist = ndimage.distance_transform_edt(solid)
-    hgt = np.sqrt(np.clip(dist / 9, 0, 1)) * .055
-    hgt = ndimage.gaussian_filter(hgt, 1.1)
-    R = .64
-    g = np.linspace(-R, R, N)
-    X, Y = np.meshgrid(g, -g)
-    rr = np.hypot(X, Y)
-    Z = hgt - .02 + .05 * np.clip(rr / R, 0, 1) ** 4
-    keep = rr < R + .004
-    idx = -np.ones((N, N), int)
-    idx[keep] = np.arange(keep.sum())
-    v = np.stack([X[keep], Y[keep], Z[keep]], 1)
-    uv = np.stack([(X[keep] / R + 1) / 2, (Y[keep] / R + 1) / 2], 1)
-    q = np.stack([idx[:-1, :-1], idx[1:, :-1], idx[1:, 1:], idx[:-1, 1:]], -1).reshape(-1, 4)
-    q = q[(q >= 0).all(1)]
-    img = D.images.load(f'{OUT}/_tex{i}.png')
-    add('dish', v.tolist(), q.tolist(), mat('dish', (255, 255, 255), .3, coat=.55, image=img), uvs=uv.tolist())
+    lathe([(1.0, -.1), (1.03, .0), (1.02, .07), (.99, .115), (.955, .12), (.93, .09), (.92, .03)], G)
+    lathe([(.925, .035), (.78, .035)], enamel)
+    lathe([(.795, .03), (.79, .09), (.77, .12), (.745, .11), (.73, .07), (.725, .0)], G)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        paw(.855 * math.cos(a), .855 * math.sin(a), .045, .062, a - math.pi / 2, G)
+    pale = [tuple(int(255 - (255 - c) * t) for c in RING[i]) for t in (.2, .42)]
+    lathe([(.735, .03), (.6, -.01), (.3, -.03), (.0001, -.035)], mat('dish', pale[0], .3, coat=.6, base2=pale[1], scale=1.6))
     save(f'badge-{i}', (420, 420), (16, 14, .5))
 
 
@@ -335,13 +313,10 @@ def go():
             if back:
                 lathe([(.98, .03), (.97, .1), (.93, .13), (.89, .1), (.88, .04)], G)
                 add('disc', *disc(.89, .045), mat('jade', (22, 92, 74), .15, coat=1, base2=(12, 60, 52), scale=3))
-                for k in range(8):  # 八瓣寶相花
-                    a = 2 * math.pi * k / 8
-                    xf = lambda px, py, a=a: (px * math.cos(a) - py * math.sin(a), px * math.sin(a) + py * math.cos(a))
-                    wire([(0, .2), (.17, .42), (.13, .66), (0, .8), (-.13, .66), (-.17, .42)], .017, G, .055, closed=True, xf=xf)
-                    wire([(0, .32), (.07, .46), (0, .62), (-.07, .46)], .011, G, .055, closed=True, xf=xf)
-                    ball(*xf(.27 * .98, .27 * 2.45), .06, .028, G)
-                lathe([(.2, .04), (.19, .12), (.12, .17), (0.0001, .18)], G)
+                paw(0, -.04, .06, .8, 0, G)  # 金色大腳掌
+                for k in range(16):
+                    a = 2 * math.pi * k / 16
+                    ball(.78 * math.cos(a), .78 * math.sin(a), .055, .024, G)
                 for sy in (1, -1):  # 上下卷雲
                     for sx in (1, -1):
                         wire(spiral(sx * .28, sy * 1.42, .2, 1.5, math.pi / 2 * (1 + sx), sx * sy), .015, G, .045)

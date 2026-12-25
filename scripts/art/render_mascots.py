@@ -11,9 +11,9 @@ from PIL import Image
 GLB, OUT = sys.argv[1], sys.argv[2]
 ONLY = [int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 and sys.argv[3] != 'list' else range(6)
 LIST = 'list' in sys.argv
-# 梅・玉兔、蘭・孔雀、竹・青龍、菊・狐狸、松・小鹿（松鹿長青）、荷・小鴨；(檔名, 站著, 開心, 轉向)
-TEAM = [('kz_rabbit', 'Idle', 'Jump', 25), ('rz_peacock', 'Idle', 'Jump', 25), ('lg_jadedrake', 'Idle', 'Flying_Idle', 25),
-        ('an_fox', 'Idle', 'Jump', 25), ('an_deer', 'Idle', 'Jump', 25), ('rz_duck', 'Idle', 'Jump', 25)]
+# 兔子、貓咪、狗狗、狐狸、小鴨、浣熊；(檔名, 站著, 開心, 轉向)
+TEAM = [('kz_rabbit', 'Idle', 'Jump', 25), ('kz_cat', 'Idle', 'Jump', 25), ('an_husky', 'Idle', 'Jump', 25),
+        ('an_fox', 'Idle', 'Jump', 25), ('rz_duck', 'Idle', 'Jump', 25), ('cr_frog', 'Idle', 'Jump', 25)]
 N, S, SH = 14, 240, 312  # 格數、每格寬、每格高（上面留給跳起來）
 D, V = bpy.data, mathutils.Vector
 

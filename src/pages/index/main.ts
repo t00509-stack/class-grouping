@@ -1,7 +1,7 @@
 import { h, installPaper, installNatureFrame, pageUrl } from '../../ui/components';
-import { emblemBadge, seal, mascot } from '../../art';
+import { emblemBadge, seal } from '../../art';
 import { inkReveal } from '../../anim';
-import type { Emblem } from '../../core/types';
+import { EMBLEMS } from '../../core/types';
 import { rulesTabs } from '../../ui/rules';
 import { isConfigured as hasFirebase } from '../../firebase/config';
 
@@ -16,14 +16,14 @@ const go = () => { const c = input.value.trim().toUpperCase(); if (c) location.h
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
 
 const badges = h('div', { class: 'hero-badges' });
-(['梅', '蘭', '竹', '菊'] as Emblem[]).forEach((e, i) => {
+EMBLEMS.forEach((e, i) => {
   const b = emblemBadge(e);
-  const wrap = h('div', {}, h('div', { class: 'float', style: { animationDelay: `${-i * 1.3}s` } }, b), mascot(e));
+  const wrap = h('div', {}, h('div', { class: 'float', style: { animationDelay: `${-i * 1.3}s` } }, b));
   badges.appendChild(wrap);
 });
 const s = seal('分組', 'solid');
 s.classList.add('plaque-seal');
-const title = h('div', { class: 'plaque' }, h('h1', { class: 'gold-text hero-title' }, '梅蘭竹菊'), s);
+const title = h('div', { class: 'plaque' }, h('h1', { class: 'gold-text hero-title' }, '森林好朋友'), s);
 
 const main = h('div', { class: 'wrap center' },
   badges,

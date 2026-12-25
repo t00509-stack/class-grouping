@@ -1,29 +1,25 @@
 import type { Emblem } from '../core/types';
 import { reducedMotion } from './motion';
 import { SVG_NS } from '../art/svg';
-import { petalPath } from '../art/brush';
 
-const PETAL_STYLE: Record<Emblem, { fill: string; stroke: string; len: number; wid: number; notch: number }> = {
-  梅: { fill: '#F2C9C4', stroke: '#C95F63', len: 12, wid: 12, notch: 1.6 },
-  蘭: { fill: '#E6E1C8', stroke: '#8DA07A', len: 16, wid: 6, notch: 0 },
-  竹: { fill: '#6F9675', stroke: '#2F4A36', len: 20, wid: 5, notch: 0 },
-  菊: { fill: '#E9BC4E', stroke: '#B9771F', len: 14, wid: 4, notch: 0 },
-  松: { fill: '#5D7F69', stroke: '#2F4A3A', len: 16, wid: 2, notch: 0 },
-  荷: { fill: '#F3BFC6', stroke: '#D86A80', len: 16, wid: 12, notch: 0 },
-};
+/** 各隊的小腳印顏色 */
+const PAW: Record<Emblem, string> = { 兔: '#F29BB8', 貓: '#B79AD6', 狗: '#7DB4DC', 狐: '#F0A264', 鴨: '#F3CC57', 熊: '#86BE8E' };
 
 function petalEl(emblem: Emblem): SVGSVGElement {
-  const s = PETAL_STYLE[emblem];
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '-12 -24 24 26');
+  svg.setAttribute('viewBox', '-13 -13 26 26');
   svg.setAttribute('class', 'petal');
   svg.setAttribute('aria-hidden', 'true');
-  const p = document.createElementNS(SVG_NS, 'path');
-  p.setAttribute('d', petalPath(s.len, s.wid, s.notch));
-  p.setAttribute('fill', s.fill);
-  p.setAttribute('stroke', s.stroke);
-  p.setAttribute('stroke-width', '0.6');
-  svg.appendChild(p);
+  const g = document.createElementNS(SVG_NS, 'g');
+  g.setAttribute('fill', PAW[emblem]);
+  g.setAttribute('stroke', '#FFFFFF');
+  g.setAttribute('stroke-width', '1.2');
+  for (const [cx, cy, rx, ry] of [[0, 4, 6.4, 5.2], [-8, -2.5, 2.7, 3.4], [-3.2, -7.5, 2.8, 3.6], [3.2, -7.5, 2.8, 3.6], [8, -2.5, 2.7, 3.4]]) {
+    const e = document.createElementNS(SVG_NS, 'ellipse');
+    Object.entries({ cx, cy, rx, ry }).forEach(([k, v]) => e.setAttribute(k, String(v)));
+    g.appendChild(e);
+  }
+  svg.appendChild(g);
   Object.assign(svg.style, {
     position: 'absolute', left: '0', top: '0', width: '26px', height: '28px', pointerEvents: 'none',
     willChange: 'transform, opacity', opacity: '0',
@@ -32,8 +28,8 @@ function petalEl(emblem: Emblem): SVGSVGElement {
 }
 
 /**
- * 花瓣緩緩飄落（幅度小、數量有上限）。回傳停止函式。
- * 每片花瓣只動 transform／opacity，交給合成器處理，平板也順。
+ * 小腳印緩緩飄落（幅度小、數量有上限）。回傳停止函式。
+ * 每個腳印只動 transform／opacity，交給合成器處理，平板也順。
  */
 export function startPetals(container: HTMLElement, emblems: Emblem[], max = 24): () => void {
   if (reducedMotion() || emblems.length === 0) return () => {};

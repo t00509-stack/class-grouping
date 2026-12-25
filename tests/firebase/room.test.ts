@@ -89,7 +89,7 @@ describe('room operations', () => {
     as('T');
     const code = await createRoom('T', 'match', roster, []);
     await submitOnBehalf(code, '01', { prefs: ['02'] });
-    await endRoom('T', code, [{ emblem: '梅', members: ['甲', '乙'] }, { emblem: '蘭', members: ['丙'] }]);
+    await endRoom('T', code, [{ emblem: '兔', members: ['甲', '乙'] }, { emblem: '貓', members: ['丙'] }]);
     const admin = env.authenticatedContext('T').database();
     expect((await get(ref(admin, `rooms/${code}/meta`))).exists()).toBe(false);
     const results = (await get(ref(admin, 'teachers/T/results'))).val();

@@ -1,7 +1,7 @@
 import { el, svgRoot, linear } from './svg';
 import { C, KAI } from './palette';
 import { ART, MEDAL, MEDAL_PLAIN } from './images';
-import type { Emblem } from '../core/types';
+import { ANIMAL_NAME, EMBLEMS, type Emblem } from '../core/types';
 import type { CardFace } from '../core/quiz';
 import { FOR_FUN_NOTE } from '../data/personalityTypes';
 
@@ -29,13 +29,13 @@ export function wrap(text: string, perLine: number, maxLines: number): string[] 
 
 const t = (attrs: Record<string, string | number>, s: string) => el('text', { 'font-family': KAI, ...attrs }, [document.createTextNode(s)]);
 
-/** 類型稱號開頭的植物（「梅・熱血先鋒」→ 梅），用來決定圓牌與飾帶的顏色 */
-const typeEmblem = (title: string | null): Emblem | null => (title && [...title][0] in MEDAL ? [...title][0] as Emblem : null);
+/** 類型稱號開頭的動物（「狗狗・破冰先鋒」→ 狗），用來決定圓牌與飾帶的顏色 */
+const typeEmblem = (title: string | null): Emblem | null => EMBLEMS.find((e) => title?.startsWith(ANIMAL_NAME[e])) ?? null;
 
 /** 飾帶顏色：深、亮 */
 const RIBBON: Record<Emblem, [string, string]> = {
-  梅: ['#8E1F38', '#C93A58'], 蘭: ['#4C3470', '#7F5FAE'], 竹: ['#1F5A3A', '#3B8E5E'],
-  菊: ['#93560D', '#D08A24'], 松: ['#1F4C4A', '#39807A'], 荷: ['#963A5E', '#D7678F'],
+  兔: ['#963A5E', '#D7678F'], 貓: ['#4C3470', '#7F5FAE'], 狗: ['#174F7C', '#3C86BC'],
+  狐: ['#94400E', '#D27430'], 鴨: ['#8A620A', '#C79A22'], 熊: ['#1F5A3A', '#3B8E5E'],
 };
 const RED: [string, string] = [C.lacquer, C.cinnabarBright];
 
@@ -140,7 +140,7 @@ export function pairCardFace(a: CardFace, b: CardFace, number: number): SVGSVGEl
   return svg;
 }
 
-/** 卡背：朱漆描金蓮花 */
+/** 卡背：朱漆描金大腳掌 */
 export function cardBack(): SVGSVGElement {
   const svg = svgRoot(CARD_W, CARD_H, { class: 'card card-back', role: 'img', 'aria-label': '卡背' });
   svg.appendChild(el('image', { href: ART.cardBack, width: CARD_W, height: CARD_H }));

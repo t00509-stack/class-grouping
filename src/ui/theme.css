@@ -203,6 +203,15 @@ label { font-weight: 600; }
   background: radial-gradient(ellipse 50% 50% at 30% 50%, rgba(255, 255, 255, .5), transparent 70%), radial-gradient(ellipse 40% 42% at 74% 60%, rgba(255, 255, 255, .42), transparent 70%);
   animation: mist-drift 55s ease-in-out infinite alternate; will-change: transform, opacity; }
 @keyframes mist-drift { from { transform: translateX(-8vw); opacity: .5; } to { transform: translateX(9vw); opacity: 1; } }
+.critters { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.critters.wide { width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); }
+.critters.tall { width: max(100vw, 56.25vh); height: max(100vh, 177.78vw); }
+.critter { position: absolute; }
+.critter .mascot { --pet: 100%; }
+.critter::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: -1%; height: 12%; border-radius: 50%; background: radial-gradient(ellipse, rgba(10, 40, 10, .5), transparent 70%); }
+.critter.swim { animation: swim 46s linear infinite; will-change: transform, opacity; }
+.critter.swim::before { left: -8%; right: -8%; bottom: 0; background: radial-gradient(ellipse, rgba(240, 255, 255, .75), rgba(240, 255, 255, .25) 50%, transparent 72%); }
+@keyframes swim { 0% { transform: translate(0, 0); opacity: 0; } 5%, 94% { opacity: 1; } 100% { transform: translate(500%, 18%); opacity: 0; } }
 .drifters { position: absolute; inset: 0; }
 .leaf-fall { position: absolute; top: -6vh; animation: leaf-fall linear infinite; will-change: transform; }
 @keyframes leaf-fall { from { transform: translate(0, 0); } to { transform: translate(-32vw, 114vh); } }
@@ -230,6 +239,12 @@ body.has-frame .wrap { padding-top: calc(var(--frame-top) + 8px); }
 .mascot { position: relative; overflow: hidden; width: var(--pet, 96px); aspect-ratio: 10 / 13; flex: none; }
 .mascot img { position: absolute; left: 0; top: 0; width: 1400%; max-width: none; height: 200%; animation: pet-idle 1.6s steps(14) infinite; }
 .mascot-cheer img { animation: pet-cheer .95s steps(14) infinite; }
+/* 隊徽裡的動物（SVG 裡的長條圖，單位是圖上的像素） */
+.emblem-badge { overflow: visible; }
+.pet-strip { animation: strip-idle 1.6s steps(14) infinite; }
+.mascot-cheer .pet-strip { animation: strip-cheer .95s steps(14) infinite; }
+@keyframes strip-idle { from { transform: translate(0, 0); } to { transform: translate(-3360px, 0); } }
+@keyframes strip-cheer { from { transform: translate(0, -312px); } to { transform: translate(-3360px, -312px); } }
 @keyframes pet-idle { from { transform: translate(0, 0); } to { transform: translate(-100%, 0); } }
 @keyframes pet-cheer { from { transform: translate(0, -50%); } to { transform: translate(-100%, -50%); } }
 

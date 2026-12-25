@@ -1,7 +1,7 @@
-import type { Emblem } from '../core/types';
+import { teamName, type Emblem } from '../core/types';
 import { emblemBadge } from '../art/emblem';
 import { ART } from '../art/images';
-import { mascot, setMood } from '../art/mascot';
+import { setMood } from '../art/mascot';
 import { burst } from './fx';
 import { play, reducedMotion, wait, EASE_BOUNCE } from './motion';
 
@@ -91,15 +91,14 @@ export async function finale(stage: HTMLElement, teams: { emblem: Emblem; names:
     const badge = emblemBadge(t.emblem);
     badge.classList.add('finale-badge');
     const title = document.createElement('h3');
-    title.textContent = `${t.emblem}隊`;
+    title.textContent = teamName(t.emblem);
     const list = document.createElement('div');
     list.className = 'finale-cards';
     const slots = t.names.map((n) => makeSlot(n));
     for (const s of slots) list.appendChild(s.slot);
-    const pet = mascot(t.emblem);
-    col.append(badge, pet, title, list);
+    col.append(badge, title, list);
     board.appendChild(col);
-    return { col, badge, slots, pet };
+    return { col, badge, slots };
   });
   if (reducedMotion()) {
     for (const c of cols) for (const s of c.slots) s.cover.remove();
@@ -124,5 +123,5 @@ export async function finale(stage: HTMLElement, teams: { emblem: Emblem; names:
     { transform: 'scale(1) rotate(0deg)' },
   ], { duration: 900, delay: i * 120, easing: EASE_BOUNCE })));
   // 全部揭曉：各隊吉祥物跳起來慶祝
-  await Promise.all(cols.map((c, i) => wait(i * 180).then(() => { setMood(c.pet, 'cheer'); return burst(c.col, { stars: 16 }); })));
+  await Promise.all(cols.map((c, i) => wait(i * 180).then(() => { setMood(c.badge, 'cheer'); return burst(c.col, { stars: 16 }); })));
 }

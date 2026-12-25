@@ -1,4 +1,4 @@
-# 梅蘭竹菊・班級分組系統
+# 森林好朋友・班級分組系統
 
 > 沒有人落單，也沒有人被當眾看出是「最後才被挑的」。
 
@@ -17,7 +17,7 @@
 | 學生頁 | `student.html?room=房號` | 學生填志願、投票、問卷 |
 | 隊長選卡頁 | `captain.html?room=房號` | 隊長暗選卡牌 |
 
-背景、隊徽、匾額、卡牌與吉祥物是用 Blender 預先算好的圖（見〈美術圖片〉），花瓣、光效與印章用程式即時繪製；系統設定「減少動態效果」時會自動關閉動畫。
+背景、隊徽、匾額、卡牌與吉祥物是用 Blender 預先算好的圖（見〈美術圖片〉），小腳印、光效與印章用程式即時繪製；系統設定「減少動態效果」時會自動關閉動畫。
 
 ## 第一次使用
 
@@ -76,8 +76,8 @@ npm run dev
 
 ```bash
 python scripts/art/render_scene.py <glb資料夾> <貼圖資料夾> <輸出資料夾> wide 1 40   # 也可以是 tall、frame-maple
-python scripts/art/render_ui.py <植物png資料夾> <輸出資料夾>                          # 隊徽、匾額、木框、卡牌、筊杯
-python scripts/art/render_mascots.py <glb資料夾> <輸出資料夾>                         # 六隊吉祥物
+python scripts/art/render_ui.py <輸出資料夾>                                        # 隊徽圓框、匾額、木框、卡牌、筊杯
+python scripts/art/render_mascots.py <glb資料夾> <輸出資料夾>                         # 六隊的動物
 python scripts/art/clouds.py                                                          # 天空的雲
 ```
 

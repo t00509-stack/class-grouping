@@ -1,32 +1,21 @@
-import type { Emblem } from '../core/types';
-import { el, svgRoot } from './svg';
-import { C } from './palette';
-import { plum } from './plum';
-import { orchid } from './orchid';
-import { bamboo } from './bamboo';
-import { chrysanthemum } from './chrysanthemum';
-import { pine } from './pine';
-import { lotus } from './lotus';
-import { BADGE } from './images';
+import { teamName, type Emblem } from '../core/types';
+import { el, svgRoot, uid, defs } from './svg';
+import { BADGE, MASCOT } from './images';
+import { PET, petDelay, type Mood } from './mascot';
 
-const PLANTS: Record<Emblem, () => SVGSVGElement> = { 梅: plum, 蘭: orchid, 竹: bamboo, 菊: chrysanthemum, 松: pine, 荷: lotus };
-
-export const EMBLEM_COLORS: Record<Emblem, string> = {
-  梅: C.plumDeep, 蘭: C.orchidAccent, 竹: C.bamboo, 菊: C.mumDeep, 松: C.pine, 荷: C.lotusDeep,
-};
-
-export function plant(emblem: Emblem, opts: { size?: number } = {}): SVGSVGElement {
-  const svg = PLANTS[emblem]();
-  svg.setAttribute('class', `plant plant-${emblem}`);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', emblem);
-  if (opts.size) { svg.setAttribute('width', String(opts.size)); svg.setAttribute('height', String(opts.size)); }
-  return svg;
-}
-
-/** 隊徽：金框琺瑯圓牌，中間是該隊植物的淺浮雕，外環是各隊的顏色 */
-export function emblemBadge(emblem: Emblem): SVGSVGElement {
-  const svg = svgRoot(240, 240, { class: `emblem-badge emblem-${emblem}`, role: 'img', 'aria-label': `${emblem}隊` });
-  svg.appendChild(el('image', { href: BADGE[emblem], width: 240, height: 240 }));
+/** 隊徽：鎏金腳印圓框，動物站在框裡，會動、跳起來時耳朵會超出框外 */
+export function emblemBadge(emblem: Emblem, mood: Mood = 'idle'): SVGSVGElement {
+  const svg = svgRoot(240, 240, { class: `emblem-badge emblem-${emblem} mascot-${mood}`, role: 'img', 'aria-label': teamName(emblem) });
+  const ring = () => el('image', { href: BADGE[emblem], width: 240, height: 240 });
+  svg.appendChild(ring());
+  const w = 178, h = (w * PET.h) / PET.w;
+  // 尺寸寫在 style：各頁的「… svg { width }」規則也會套到內層 svg，會把動物縮沒或露出整條連續圖
+  svg.appendChild(el('svg', { style: `width:${w}px;height:${h}px;filter:none;overflow:hidden`, x: 120 - w / 2, y: 214 - h, width: w, height: h, viewBox: `0 0 ${PET.w} ${PET.h}` }, [
+    el('image', { class: 'pet-strip', href: MASCOT[emblem], width: PET.w * PET.frames, height: PET.h * 2, style: `animation-delay:${petDelay()}` }),
+  ]));
+  // 圓框的下緣再疊一次，動物看起來是站在框裡面
+  const id = uid('front');
+  defs(svg).appendChild(el('clipPath', { id }, [el('path', { d: 'M0,240V150H34A92,92 0 0 0 206,150H240V240Z' })]));
+  svg.appendChild(el('g', { 'clip-path': `url(#${id})` }, [ring()]));
   return svg;
 }

@@ -8,9 +8,8 @@ body.has-frame #app > .stage { padding: calc(var(--frame-top) + 1vh) calc(var(--
 .title-xl { font-size: 6vw; font-weight: 700; letter-spacing: .3em; padding-left: .3em; margin: 0; line-height: 1.25; }
 .subtitle { font-size: 1.7vw; font-weight: 700; color: #2A1A12; letter-spacing: .4em; margin-top: 1.4vh; padding: .15em 1.2em .2em; border-radius: 999px; background: rgba(255, 252, 240, .86); box-shadow: 0 3px 10px rgba(40, 30, 10, .25); }
 
-.four { display: flex; gap: 2.4vw; margin: 2.4vh 0 2.6vh; }
+.four { display: flex; gap: 1.2vw; margin: 2.4vh 0 2.6vh; }
 .four .plant-wrap { width: 14vw; position: relative; }
-.four .mascot { --pet: 8.4vw; position: absolute; right: -2vw; bottom: -1.6vh; }
 .four .plant-wrap svg { width: 100%; height: auto; display: block; }
 
 .join {
@@ -28,22 +27,19 @@ body.has-frame #app > .stage { padding: calc(var(--frame-top) + 1vh) calc(var(--
 .progress-ring .num small { display: block; font-size: 1.5vw; color: var(--fg-muted); text-align: center; text-shadow: none; font-weight: 400; }
 
 /* 分組結果：每組一塊燙金框的木牌 */
-.groups-grid { display: grid; gap: 6vh 1.6vw; width: 100%; grid-template-columns: repeat(var(--cols, 3), 1fr); perspective: 1400px; }
+.groups-grid { display: grid; gap: 7.4vh 1.6vw; width: 100%; grid-template-columns: repeat(var(--cols, 3), 1fr); perspective: 1400px; }
 .group-card, .finale-team, .rule-card { --bw: 2.7vw; }
 .group-card {
-  position: relative; border-radius: 18px; padding: 2.6vh 2vw 3vh; text-align: center;
+  position: relative; border-radius: 18px; padding: 1.4vh 2vw 1.6vh; text-align: center;
   transform-style: preserve-3d;
 }
-.group-card .emblem-badge { width: 7.4vw; height: 7.4vw; margin: -6.4vh auto .2vh; display: block; }
-.group-card .mascot { --pet: 7.4vw; position: absolute; right: .4vw; top: -5.4vh; }
+.group-card .emblem-badge { width: 10.4vw; height: 10.4vw; margin: -9.4vh auto 0; display: block; }
 .group-card h3 { font-family: var(--font-title); font-size: 1.8vw; margin: 0 0 .8vh; letter-spacing: .3em; color: var(--lacquer); }
 .group-card .names { display: flex; flex-wrap: wrap; justify-content: center; gap: .5vw 1vw; font-size: 1.9vw; font-weight: 700; }
 
 .captains-row { display: flex; gap: 3vw; flex-wrap: wrap; justify-content: center; margin-top: 5vh; }
 .captain-card { text-align: center; position: relative; }
-.captain-badge { position: relative; }
 .captain-card .emblem-badge { width: 16vw; height: 16vw; display: block; margin: 0 auto; }
-.captain-badge .mascot { --pet: 10vw; position: absolute; right: -2vw; bottom: -1.4vh; }
 .name-plate { margin-top: 1.4vh; padding: .9vh 1.8vw 1.1vh; border-radius: 14px; border: 2px solid var(--gold); background: linear-gradient(180deg, rgba(255, 252, 242, .95), rgba(243, 231, 204, .95)); box-shadow: 0 3px 0 #8A6A25, 0 12px 20px rgba(40, 30, 10, .35); }
 .captain-card .name { font-size: 2.6vw; font-weight: 900; letter-spacing: .2em; color: var(--lacquer); }
 .captain-card .muted { font-size: 1.3vw; letter-spacing: .3em; }
@@ -64,7 +60,7 @@ body.has-frame #app > .stage { padding: calc(var(--frame-top) + 1vh) calc(var(--
 .dcard { position: relative; filter: drop-shadow(0 8px 8px rgba(30, 25, 10, .4)); transition: opacity .4s; }
 .dcard > svg { width: 100%; height: auto; display: block; }
 .dcard.taken > svg.card { filter: saturate(.3) brightness(.8); }
-.dcard .stamp svg { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
+.dcard .stamp > svg { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
 
 /* 擲筊：暖色原木桌面、中央一束暖光、燙金外框 */
 .overlay-stage {
@@ -104,8 +100,7 @@ body.has-frame #app > .stage { padding: calc(var(--frame-top) + 1vh) calc(var(--
 .finale-team {
   text-align: center; padding: 2.6vh 2vw 3vh;
 }
-.finale-badge { width: 7vw; height: 7vw; display: inline-block; vertical-align: middle; }
-.finale-team .mascot { --pet: 7.4vw; display: inline-block; vertical-align: middle; }
+.finale-badge { width: 9.4vw; height: 9.4vw; display: block; margin: 0 auto; }
 .finale-team h3 { font-family: var(--font-title); font-size: 1.9vw; margin: .4vh 0 .6vh; color: var(--lacquer); letter-spacing: .3em; }
 .finale-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7vw; perspective: 1000px; }
 .finale-slot { position: relative; aspect-ratio: 300 / 160; perspective: 800px; }

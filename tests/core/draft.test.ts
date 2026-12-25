@@ -11,7 +11,7 @@ describe('draft', () => {
     expect(s.teams.reduce((a, t) => a + t.cap, 0)).toBe(25);
     const sizes = s.teams.map((t) => t.cap + 1);
     expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
-    expect(s.teams.map((t) => t.emblem)).toEqual(['梅', '蘭', '竹', '菊']);
+    expect(s.teams.map((t) => t.emblem)).toEqual(['兔', '貓', '狗', '狐']);
   });
 
   it('a round without collisions gives each team one card and advances', () => {

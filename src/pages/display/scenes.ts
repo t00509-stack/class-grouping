@@ -3,7 +3,7 @@ import { h, clear, pageUrl } from '../../ui/components';
 import { emblemBadge, seal, cardArt, cardBack, mascot, setMood, CARD_W, CARD_H } from '../../art';
 import { fitCardGrid } from './layout';
 import { inkReveal, startPetals, stampSeal, tossJiaobei, finale, play, wait, reducedMotion, burst, mandala } from '../../anim';
-import { EMBLEMS, type Emblem } from '../../core/types';
+import { EMBLEMS, teamName, type Emblem } from '../../core/types';
 import type { PublicState, PublicDraft, PublicCard } from '../../firebase/schema';
 import type { Toss } from '../../core/jiaobei';
 import { rulesFor } from '../../data/rules';
@@ -73,12 +73,12 @@ export class DisplayRenderer {
     const box = h('div', { class: 'stage', style: { position: 'relative', inset: 'auto', width: '100%', height: '100%' } });
     this.stage.appendChild(box);
     switch (s.scene) {
-      case 'waiting': this.waiting(box); this.setPetals(['梅', '菊', '荷']); break;
-      case 'collecting': this.collecting(box, s); this.setPetals(['梅', '蘭']); break;
-      case 'groups': this.groups(box, s); this.setPetals(['梅', '菊', '荷', '蘭']); break;
-      case 'captains': this.captains(box, s); this.setPetals(['梅']); break;
+      case 'waiting': this.waiting(box); this.setPetals([...EMBLEMS]); break;
+      case 'collecting': this.collecting(box, s); this.setPetals([...EMBLEMS]); break;
+      case 'groups': this.groups(box, s); this.setPetals([...EMBLEMS]); break;
+      case 'captains': this.captains(box, s); this.setPetals([...EMBLEMS]); break;
       case 'draftBoard': this.draftBoard(box, s); this.setPetals(null); break;
-      case 'rules': this.rules(box, s); this.setPetals(['梅', '竹']); break;
+      case 'rules': this.rules(box, s); this.setPetals(['兔', '貓']); break;
       case 'finale': this.setPetals(null); await inkReveal(box, 900); await this.finale(box, s); this.setPetals([...EMBLEMS]); return;
       default: this.waiting(box);
     }
@@ -110,11 +110,11 @@ export class DisplayRenderer {
     const qr = h('img', { alt: 'QR Code' });
     QRCode.toDataURL(studentUrl, { margin: 1, width: 400, color: { dark: '#2C2C2A', light: '#FFFDF7' } }).then((u) => { qr.src = u; });
     const four = h('div', { class: 'four' });
-    (['梅', '蘭', '竹', '菊'] as Emblem[]).forEach((e, i) => {
-      four.appendChild(h('div', { class: 'plant-wrap' }, h('div', { class: 'float', style: { animationDelay: `${-i * 1.4}s` } }, emblemBadge(e)), mascot(e)));
+    EMBLEMS.forEach((e, i) => {
+      four.appendChild(h('div', { class: 'plant-wrap' }, h('div', { class: 'float', style: { animationDelay: `${-i * 1.4}s` } }, emblemBadge(e))));
     });
     box.append(
-      plaqueTitle('梅蘭竹菊', '5.6vw'),
+      plaqueTitle('森林好朋友', '5.2vw'),
       h('div', { class: 'subtitle' }, '分組時間'),
       four,
       h('div', { class: 'join framed' }, qr, h('div', {}, h('div', { class: 'hint' }, '掃描 QR Code，點自己的名字'), h('div', { class: 'code' }, this.code))),
@@ -158,10 +158,10 @@ export class DisplayRenderer {
     const grid = h('div', { class: 'groups-grid', style: { ['--cols' as string]: String(Math.max(1, cols)) } as Partial<CSSStyleDeclaration> });
     grid.style.setProperty('--cols', String(Math.max(1, cols)));
     const t = plaqueTitle('分組結果', '3.2vw');
-    t.style.marginBottom = '6vh';
+    t.style.marginBottom = '7.6vh';
     box.append(t, grid);
     groups.forEach((g, i) => {
-      const card = h('div', { class: 'group-card framed' }, emblemBadge(g.emblem), mascot(g.emblem, 'cheer'), h('h3', {}, g.label ?? `${g.emblem}隊`), h('div', { class: 'names' }, ...g.members.map((m) => h('span', {}, m))));
+      const card = h('div', { class: 'group-card framed' }, emblemBadge(g.emblem, 'cheer'), h('h3', {}, g.label ?? teamName(g.emblem)), h('div', { class: 'names' }, ...g.members.map((m) => h('span', {}, m))));
       grid.appendChild(card);
       if (!reducedMotion()) {
         card.style.opacity = '0';
@@ -176,9 +176,9 @@ export class DisplayRenderer {
   private captains(box: HTMLElement, s: PublicState): void {
     const row = h('div', { class: 'captains-row' });
     (s.captains ?? []).forEach((c, i) => {
-      const pet = mascot(c.emblem);
-      const card = h('div', { class: 'captain-card' }, h('div', { class: 'captain-badge' }, emblemBadge(c.emblem), pet),
-        h('div', { class: 'name-plate' }, h('div', { class: 'name' }, c.name), h('div', { class: 'muted' }, `${c.emblem}隊隊長`)));
+      const pet = emblemBadge(c.emblem);
+      const card = h('div', { class: 'captain-card' }, pet,
+        h('div', { class: 'name-plate' }, h('div', { class: 'name' }, c.name), h('div', { class: 'muted' }, `${teamName(c.emblem)}隊長`)));
       row.appendChild(card);
       if (!reducedMotion()) {
         card.style.opacity = '0';
@@ -251,29 +251,29 @@ export class DisplayRenderer {
     if (!el || !emblem || el.classList.contains('taken')) return Promise.resolve();
     el.classList.add('taken');
     if (!animate) {
-      const s = seal(emblem, 'solid');
-      const wrap = h('div', { class: 'stamp', style: { position: 'absolute', right: '8%', bottom: '8%', width: '38%', transform: 'rotate(-6deg)' } });
+      const s = emblemBadge(emblem);
+      const wrap = h('div', { class: 'stamp', style: { position: 'absolute', right: '2%', bottom: '5%', width: '50%', transform: 'rotate(-6deg)' } });
       s.style.width = '100%'; s.style.height = 'auto';
       wrap.appendChild(s);
       el.appendChild(wrap);
       return Promise.resolve();
     }
-    return stampSeal(el, seal(emblem, 'solid'), 520).then(() => { void burst(el, { stars: 8 }); });
+    return stampSeal(el, emblemBadge(emblem), 520).then(() => { void burst(el, { stars: 8 }); });
   }
 
   private async updateDraft(d: PublicDraft, _cards: PublicCard[]): Promise<void> {
     if (d.seq === this.draftSeq) { this.updateHeader(d); return; }
     this.draftSeq = d.seq;
-    const teamName = (i: number) => `${d.teams[i]?.emblem ?? ''}隊`;
+    const nameOf = (i: number) => (d.teams[i] ? teamName(d.teams[i].emblem) : '');
     // 撞卡：擲筊
     for (const c of d.contests ?? []) {
       const labels: Record<string, string> = {};
-      for (const t of c.contenders) labels[String(t)] = `${teamName(t)}・${d.teams[t]?.captainName ?? ''}`;
+      for (const t of c.contenders) labels[String(t)] = `${nameOf(t)}・${d.teams[t]?.captainName ?? ''}`;
       const cardNo = this.cardEls.get(c.card)?.querySelector('[data-role="number"]')?.textContent ?? '';
       const emblems = Object.fromEntries(c.contenders.filter((t) => d.teams[t]).map((t) => [String(t), d.teams[t].emblem]));
       await this.overlayToss(`撞卡！${cardNo ? `第${cardNo}號` : ''}　擲筊決定`, c.tosses as Record<string, Toss>, labels, emblems);
     }
-    // 本輪亮牌：依序蓋上花印
+    // 本輪亮牌：依序貼上動物徽章
     for (const r of d.lastReveal ?? []) {
       await this.markTaken(r.card, d.teams[r.team]?.emblem, true);
       await wait(160);

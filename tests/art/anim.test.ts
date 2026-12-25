@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { inkReveal, startPetals, swayLeaves, flipCard, stampSeal, tossJiaobei, finale } from '../../src/anim';
-import { plant, seal } from '../../src/art';
+import { inkReveal, startPetals, flipCard, stampSeal, tossJiaobei, finale } from '../../src/anim';
+import { seal } from '../../src/art';
 
 function setReduced(reduced: boolean) {
   window.matchMedia = ((q: string) => ({ matches: reduced && q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
@@ -21,12 +21,10 @@ describe('reduced motion', () => {
     const a = document.createElement('div'), b = document.createElement('div');
     await inkReveal(a);
     await flipCard(a, b);
-    await stampSeal(a, seal('梅', 'solid'));
-    await tossJiaobei(stage, { '0': '聖筊', '1': '笑筊' }, { '0': '梅隊', '1': '蘭隊' });
-    await finale(stage, [{ emblem: '梅', names: ['甲', '乙'] }]);
-    const stopSway = swayLeaves(plant('竹'));
-    stopSway();
-    const stopPetals = startPetals(stage, ['梅']);
+    await stampSeal(a, seal('兔', 'solid'));
+    await tossJiaobei(stage, { '0': '聖筊', '1': '笑筊' }, { '0': '兔隊', '1': '貓隊' });
+    await finale(stage, [{ emblem: '兔', names: ['甲', '乙'] }]);
+    const stopPetals = startPetals(stage, ['兔']);
     stopPetals();
     expect(animate).not.toHaveBeenCalled();
     // 結束狀態仍然要呈現
@@ -41,9 +39,9 @@ describe('normal motion', () => {
   it('startPetals never exceeds max and stop removes all', () => {
     vi.useFakeTimers();
     const box = document.createElement('div');
-    // 永不結束的動畫，讓花瓣累積
+    // 永不結束的動畫，讓腳印累積
     animate.mockImplementation(() => ({ finished: new Promise(() => {}), cancel() {} }));
-    const stop = startPetals(box, ['梅', '菊'], 5);
+    const stop = startPetals(box, ['兔', '狐'], 5);
     vi.advanceTimersByTime(20000);
     expect(box.querySelectorAll('.petal').length).toBeLessThanOrEqual(5);
     expect(box.querySelectorAll('.petal').length).toBeGreaterThan(0);
@@ -56,10 +54,9 @@ describe('normal motion', () => {
     const a = document.createElement('div'), b = document.createElement('div');
     await inkReveal(a);
     await flipCard(a, b);
-    await stampSeal(a, seal('梅', 'solid'));
-    await tossJiaobei(stage, { '0': '聖筊', '1': '陰筊' }, { '0': '梅隊', '1': '蘭隊' });
-    await finale(stage, [{ emblem: '梅', names: ['甲'] }, { emblem: '蘭', names: ['乙'] }]);
-    swayLeaves(plant('竹'))();
+    await stampSeal(a, seal('兔', 'solid'));
+    await tossJiaobei(stage, { '0': '聖筊', '1': '陰筊' }, { '0': '兔隊', '1': '貓隊' });
+    await finale(stage, [{ emblem: '兔', names: ['甲'] }, { emblem: '貓', names: ['乙'] }]);
     expect(animate).toHaveBeenCalled();
     const allowed = new Set(['transform', 'opacity', 'clipPath', 'offset', 'easing', 'composite']);
     for (const call of animate.mock.calls as unknown as [Keyframe[]][]) {
@@ -71,12 +68,12 @@ describe('normal motion', () => {
 });
 
 describe('擲筊資料有空洞', () => {
-  it('梅隊和竹隊撞卡時，資料庫可能讀成 [聖筊, null, 笑筊]，空的位置要略過', async () => {
+  it('兔隊和狗隊撞卡時，資料庫可能讀成 [聖筊, null, 笑筊]，空的位置要略過', async () => {
     setReduced(true);
     const stage = document.createElement('div');
     const tosses = ['聖筊', null, '笑筊'] as unknown as Record<string, '聖筊' | '笑筊'>;
-    await tossJiaobei(stage, tosses, { '0': '梅隊', '2': '竹隊' });
+    await tossJiaobei(stage, tosses, { '0': '兔隊', '2': '狗隊' });
     expect(stage.querySelectorAll('.toss-cell').length).toBe(2);
-    expect(stage.textContent).toContain('竹隊');
+    expect(stage.textContent).toContain('狗隊');
   });
 });
