@@ -1,7 +1,7 @@
 import { h, clear, toast, sortSeat, errorText, confirmDialog } from '../../ui/components';
 import { tallyVotes, replaceCaptain, type Tally } from '../../core/voting';
 import { breakTie } from '../../core/jiaobei';
-import { createDraft, awaiting, submitPick, skipTeam, allPicked, resolve, fits, roomLeft, teamPeople, type DraftState } from '../../core/draft';
+import { createDraft, awaiting, submitPick, skipTeam, allPicked, resolve, fits, roomLeft, teamPeople, normalizeDraft, type DraftState } from '../../core/draft';
 import { bindFriends, type Binding } from '../../core/binding';
 import { buildCardFace } from '../../core/quiz';
 import { defaultRng, shuffle, mulberry32 } from '../../core/rng';
@@ -11,6 +11,7 @@ import { watch, patchPath, writePath, readPath, publish, submitOnBehalf, endRoom
 import { paths, type RoomMeta, type Submission, type PublicCard, type PublicState } from '../../firebase/schema';
 import { emblemBadge, cardFace, cardArt } from '../../art';
 import { toPublicDraft, buildReveal, teamMembers } from './publicView';
+import { revealGroups } from './results';
 import { quizEditor } from '../student/quizForm';
 import { sizeEditor } from './sizeEditor';
 import { confirmEnd, type RemoteContext } from './context';
@@ -25,19 +26,6 @@ interface DraftPrivate {
   draft?: { seq: number; state: DraftState };
   hidden?: string[];
   counts?: Record<StudentId, number>;
-}
-
-/** Firebase 會丟掉空陣列／空物件，讀回來時補齊 */
-function normalizeDraft(s: DraftState): DraftState {
-  return {
-    round: s.round ?? 1,
-    teams: (s.teams ?? []).map((t) => ({ ...t, cards: t.cards ?? [], ...(t.mates?.length ? { mates: t.mates } : {}) })),
-    remaining: s.remaining ?? [],
-    picks: s.picks ?? {},
-    doneThisRound: s.doneThisRound ?? [],
-    phase: s.phase ?? 'picking',
-    ...(s.sizes ? { sizes: s.sizes } : {}),
-  };
 }
 
 /** 綁定用固定種子：老師預覽看到的，就是開始選卡時真正的綁定 */
@@ -537,10 +525,10 @@ export function mountDraft(ctx: RemoteContext): void {
         h('button', {
           class: 'btn', onclick: async () => {
             if (!(await confirmEnd())) return;
-            const groups = base ? buildReveal(base, priv.cardOwner ?? {}, roster).map((t) => ({ emblem: t.emblem, members: [t.captainName, ...t.members.map((m) => m.name)] })) : [];
+            const groups = base ? revealGroups(buildReveal(base, priv.cardOwner ?? {}, roster)) : [];
             await endRoom(uid, code, groups);
             toast('房間已結束，分組結果已保存');
-            ctx.goHome();
+            ctx.goHome(true);
           },
         }, '結束房間'),
       ),

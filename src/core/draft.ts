@@ -188,3 +188,16 @@ export function resolve(s: DraftState, rng: Rng): { state: DraftState; resolutio
   }
   return { state: n, resolution };
 }
+
+/** Firebase 會丟掉空陣列／空物件，讀回來時補齊 */
+export function normalizeDraft(s: DraftState): DraftState {
+  return {
+    round: s.round ?? 1,
+    teams: (s.teams ?? []).map((t) => ({ ...t, cards: t.cards ?? [], ...(t.mates?.length ? { mates: t.mates } : {}) })),
+    remaining: s.remaining ?? [],
+    picks: s.picks ?? {},
+    doneThisRound: s.doneThisRound ?? [],
+    phase: s.phase ?? 'picking',
+    ...(s.sizes ? { sizes: s.sizes } : {}),
+  };
+}
