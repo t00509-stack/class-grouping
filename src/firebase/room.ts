@@ -88,12 +88,13 @@ export async function claimName(code: string, sid: StudentId, takeOver = false):
   }
 }
 
-/** 找出這個 uid 已認領的名字（重新整理後自動帶回） */
-export async function findMyClaim(code: string): Promise<StudentId | null> {
-  const uid = me();
+/** 這台裝置認領過的名字；共用平板時會有好幾個 */
+export async function findMyClaims(code: string): Promise<StudentId[]> {
   const claims: Record<string, string> = (await d().get(paths.claims(code))) ?? {};
-  return Object.keys(claims).find((sid) => claims[sid] === uid) ?? null;
+  return Object.keys(claims).filter((sid) => isMyClaim(claims[sid]));
 }
+
+export const isMyClaim = (claimedBy: string | undefined): boolean => !!claimedBy && claimedBy === currentUid();
 
 export async function resetClaim(code: string, sid: StudentId): Promise<void> {
   await d().remove(paths.claim(code, sid));

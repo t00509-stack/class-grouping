@@ -1,7 +1,7 @@
 import { h, clear, toast, installPaper, roomCodeFromUrl, errorText, pageUrl } from '../../ui/components';
 import { firebaseConfig } from '../../firebase/config';
 import { initFirebase, signInStudent, isLocalMode } from '../../firebase/client';
-import { watch, findMyClaim, writePick, readPath } from '../../firebase/room';
+import { watch, findMyClaims, writePick, readPath } from '../../firebase/room';
 import { paths, type PublicState, type PublicCard } from '../../firebase/schema';
 import { emblemBadge, cardArt } from '../../art';
 import { EMBLEMS, teamName } from '../../core/types';
@@ -10,6 +10,7 @@ import { normalizePublicState } from '../remote/publicView';
 import '../student/student.css';
 import { rulesButton } from '../../ui/rules';
 import type { RoomMeta } from '../../firebase/schema';
+import { recall, remember } from '../student/whoami';
 import './captain.css';
 
 const app = document.getElementById('app')!;
@@ -21,7 +22,7 @@ async function boot() {
   initFirebase(firebaseConfig);
   await signInStudent();
   const local = isLocalMode();
-  const sid = local ? new URLSearchParams(location.search).get('as') : await findMyClaim(code).catch(() => null);
+  const sid = local ? new URLSearchParams(location.search).get('as') : await currentStudent(code);
   const roomCode: string = code;
   if (local && !sid) return chooseCaptain(code);
   if (!sid) return message('請先在學生頁點自己的名字。', h('a', { class: 'btn', href: pageUrl('student.html', { room: code }) }, '前往學生頁'));
@@ -38,7 +39,8 @@ async function boot() {
   let lastSubmitted: { round: number; card: string } | null = null;
 
   // 單機模式：隊長輪流用同一台裝置，選完就換下一位
-  const nextBtn = local ? h('a', { class: 'btn secondary small', href: pageUrl('captain.html', { room: code }) }, '換下一位隊長') : null;
+  const nextBtn = local ? h('a', { class: 'btn secondary small', href: pageUrl('captain.html', { room: code }) }, '換下一位隊長')
+    : h('button', { class: 'btn secondary small', onclick: () => { remember(roomCode, ''); location.href = pageUrl('student.html', { room: roomCode }); } }, '換人');
   const head = h('div', { class: 'cap-head' });
   const body = h('div');
   clear(app);
@@ -71,7 +73,7 @@ async function boot() {
     clear(head); clear(body);
     if (team === null) { body.appendChild(panel('你不是隊長', '這一頁只給隊長使用。')); return; }
     const emblem = EMBLEMS[team];
-    head.append(emblemBadge(emblem), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `${roster[mySid] ?? ''}`), h('h2', { style: { margin: '0' } }, `${teamName(emblem)}隊長`)), rulesBtn, ...(nextBtn ? [nextBtn] : []));
+    head.append(emblemBadge(emblem), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `${roster[mySid] ?? ''}`), h('h2', { style: { margin: '0' } }, `${teamName(emblem)}隊長`)), rulesBtn, nextBtn);
     const d = pub?.draft;
     if (!d || pub?.scene !== 'draftBoard') { body.appendChild(panel('等老師開始選卡…', '卡牌準備好後，這裡會出現所有卡。')); return; }
     if (d.phase === 'done') { body.appendChild(panel('選卡完成！', '看大螢幕，等老師揭曉名字吧！')); return; }
@@ -135,6 +137,14 @@ async function boot() {
       ),
     ));
   }
+}
+
+/** 共用平板：以學生頁選的那一位為準；分不出是誰就請他回學生頁點名字 */
+async function currentStudent(code: string): Promise<string | null> {
+  const mine = await findMyClaims(code).catch((): string[] => []);
+  const who = recall(code);
+  if (who !== null) return mine.includes(who) ? who : null;
+  return mine.length === 1 ? mine[0] : null;
 }
 
 /** 單機模式：這台裝置輪流給每位隊長使用，先點自己的名字 */
