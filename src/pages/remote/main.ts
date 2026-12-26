@@ -6,6 +6,7 @@ import { paths, type Mode, type RoomMeta } from '../../firebase/schema';
 import { parseRosterText, rosterToText } from './roster';
 import { mountRoomHeader } from './roomSetup';
 import type { RemoteContext } from './context';
+import { groupsFromRoom, mountResults } from './results';
 import { EMBLEMS } from '../../core/types';
 import { emblemBadge } from '../../art/emblem';
 import './remote.css';
@@ -36,8 +37,8 @@ function showLogin() {
 
 async function afterLogin(uid: string) {
   try {
-    const n = await cleanupStaleRooms(uid);
-    if (n) toast(`已自動清除 ${n} 個超過 24 小時的房間`);
+    const n = await cleanupStaleRooms(uid, Date.now(), groupsFromRoom);
+    if (n) toast(`已自動清除 ${n} 個超過 24 小時的房間，分好的結果已保存`);
   } catch (e) { console.warn(e); }
   const code = roomCodeFromUrl();
   if (code) {
@@ -48,7 +49,7 @@ async function afterLogin(uid: string) {
   await showHome(uid);
 }
 
-async function showHome(uid: string) {
+async function showHome(uid: string, openLatest = false) {
   clear(app);
   const roster = await loadRoster(uid);
   const wrap = h('div', { class: 'wrap' });
@@ -74,6 +75,11 @@ async function showHome(uid: string) {
     }
     wrap.appendChild(h('section', { class: 'panel' }, h('h2', {}, '進行中的房間'), list));
   }
+
+  // 過去的分組結果
+  const results = h('div');
+  wrap.appendChild(results);
+  await mountResults(results, uid, openLatest);
 
   // 名單
   const ta = h('textarea', { placeholder: '每行一位，例如：\n01 王小明\n02 李小華\n（可以直接從 Excel 複製兩欄貼上）' }) as HTMLTextAreaElement;
@@ -182,10 +188,10 @@ async function openRoom(uid: string, code: string, meta: RoomMeta) {
   const header = h('div');
   const root = h('div');
   wrap.append(header, root);
-  const goHome = () => {
+  const goHome = (showResult = false) => {
     params.delete('room');
     history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}`);
-    showHome(uid);
+    showHome(uid, showResult);
   };
   const ctx: RemoteContext = { uid, code, roster, absent, meta, root, goHome };
   mountRoomHeader(header, ctx);

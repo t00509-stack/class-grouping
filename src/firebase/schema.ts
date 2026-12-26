@@ -1,4 +1,5 @@
-import type { Emblem, StudentId } from '../core/types';
+import type { Emblem, MatchResult, StudentId } from '../core/types';
+import type { DraftState } from '../core/draft';
 
 /** 資料庫路徑（全部集中在這裡，避免各頁面拼錯） */
 export const paths = {
@@ -108,6 +109,17 @@ export interface PrivateState {
   absent?: StudentId[];
   hidden?: string[];
   draftState?: unknown;
+}
+
+/** 整個房間（清除過期房間時，用來整理出分組結果） */
+export interface RoomData {
+  meta: RoomMeta;
+  roster?: Record<StudentId, string>;
+  private?: {
+    matchDraft?: Partial<MatchResult> & { count?: number };
+    draft?: { seq: number; state: DraftState };
+    cardOwner?: Record<string, StudentId | StudentId[]>;
+  };
 }
 
 export interface SavedResult {

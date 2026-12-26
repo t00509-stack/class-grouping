@@ -10,10 +10,10 @@ export interface RemoteContext {
   meta: RoomMeta;
   /** 模式模組的掛載點 */
   root: HTMLElement;
-  /** 結束房間後回到首頁 */
-  goHome: () => void;
+  /** 回到首頁；showResult：剛結束房間，直接打開最新的分組結果 */
+  goHome: (showResult?: boolean) => void;
 }
 
 export function confirmEnd(): Promise<boolean> {
-  return confirmDialog('結束房間後，問卷答案、志願和票數都會刪除，只保留最後的分組結果。確定結束？', '結束房間');
+  return confirmDialog('結束房間後，問卷答案、志願和票數都會刪除，只保留最後的分組結果（之後可以在老師首頁打開或列印）。確定結束？', '結束房間');
 }

@@ -72,3 +72,34 @@ table.votes td, table.votes th { padding: 6px 8px; border-bottom: 1px dashed #DC
 .size-step:active { transform: translateY(2px); box-shadow: 0 1px 0 #B7A47E; }
 .size-step:disabled { opacity: .4; cursor: not-allowed; }
 .size-status { margin: 10px 0 0; }
+
+/* 過去的分組結果 */
+.result { border-top: 1px dashed #DCCCA8; }
+.result summary { cursor: pointer; padding: 12px 0; }
+.result[open] { padding-bottom: 12px; }
+.result .group-col { min-height: 0; }
+.result-names { margin: 0; line-height: 1.8; }
+
+/* 列印分組名單 */
+.print-sheet { display: none; }
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; }
+  body:has(.print-sheet) > :not(.print-sheet) { display: none !important; }
+  .print-sheet { display: block; color: #000; }
+  .print-sheet h1 { margin: 0; text-align: center; font-size: 28pt; letter-spacing: .2em; color: #000; text-shadow: none; }
+  .print-date { margin: 2mm 0 6mm; text-align: center; font-size: 12pt; }
+  .print-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .print-groups section { border: 1.5pt solid #555; border-radius: 4mm; padding: 3mm 4mm; break-inside: avoid; }
+  .print-groups h2 { display: flex; align-items: center; gap: 3mm; margin: 0 0 2mm; padding-bottom: 2mm; border-bottom: 1pt solid #999; font-size: 20pt; color: #000; }
+  .print-groups h2 > svg { width: 14mm; height: 14mm; flex: none; }
+  .print-groups .pet-strip { animation: none; }
+  .print-groups li { white-space: nowrap; }
+  .print-groups .captain { grid-column: 1 / -1; font-weight: 700; }
+  .print-groups h2 small { margin-left: auto; font-size: 11pt; font-weight: 400; }
+  .print-groups ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(34mm, 1fr)); gap: 1mm 3mm; font-size: 18pt; line-height: 1.5; }
+  .print-sheet.many .print-groups { grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .print-sheet.many h2 { font-size: 14pt; }
+  .print-sheet.many h2 > svg { width: 10mm; height: 10mm; }
+  .print-sheet.many ul { font-size: 14pt; }
+}

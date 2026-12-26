@@ -3,7 +3,7 @@ import type { Backend } from './backend';
 import { createFirebaseBackend } from './firebaseBackend';
 import type { Rng, StudentId } from '../core/types';
 import { defaultRng } from '../core/rng';
-import { paths, type Mode, type PublicState, type RoomMeta, type SavedResult, type Submission } from './schema';
+import { paths, type Mode, type PublicState, type RoomData, type RoomMeta, type SavedResult, type Submission } from './schema';
 
 let db: Backend | null = null;
 let currentUid: () => string | null = () => null;
@@ -137,23 +137,52 @@ export function watch<T>(path: string, cb: (v: T | null) => void): () => void {
   return d().watch(path, (v) => cb(v as T | null));
 }
 
+/** 同一個房間永遠寫到同一個位置：兩台遙控都按結束、或清除中斷重來，也只會有一份 */
+async function saveResult(uid: string, code: string, meta: RoomMeta, groups: SavedResult['groups']): Promise<void> {
+  const result: SavedResult = { createdAt: meta.createdAt, mode: meta.mode, groups };
+  await d().set(`${paths.teacherResults(uid)}/${code}-${meta.createdAt}`, stripUndefined(result));
+}
+
 /** 寫入最終分組結果，再刪除整個房間（問卷答案、志願、票數一併刪除） */
 export async function endRoom(uid: string, code: string, finalGroups: SavedResult['groups']): Promise<void> {
   const meta: RoomMeta | null = (await d().get(paths.meta(code)));
-  const result: SavedResult = { createdAt: Date.now(), mode: meta?.mode ?? 'match', groups: finalGroups };
-  await d().push(paths.teacherResults(uid), stripUndefined(result));
-  if (meta) await d().remove(paths.room(code));
+  // 房間已經不在：另一台遙控結束過了，結果也已經存好
+  if (meta) {
+    await saveResult(uid, code, meta, finalGroups);
+    await d().remove(paths.room(code));
+  }
   await d().remove(`${paths.teacherRooms(uid)}/${code}`);
 }
 
-/** 刪除自己建立、超過 24 小時的房間 */
-export async function cleanupStaleRooms(uid: string, now = Date.now()): Promise<number> {
+export interface StoredResult extends SavedResult { key: string }
+
+/** 以前的分組結果，新的在前面 */
+export async function loadResults(uid: string): Promise<StoredResult[]> {
+  const all: Record<string, SavedResult> = (await d().get(paths.teacherResults(uid))) ?? {};
+  return Object.entries(all)
+    .map(([key, r]) => ({ ...r, key, groups: r.groups ?? [] }))
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function deleteResult(uid: string, key: string): Promise<void> {
+  await d().remove(`${paths.teacherResults(uid)}/${key}`);
+}
+
+/** 刪除自己建立、超過 24 小時的房間；已經分好的先存成分組結果（groupsOf 回傳 null 表示還沒分完） */
+export async function cleanupStaleRooms(
+  uid: string,
+  now = Date.now(),
+  groupsOf: (room: RoomData) => SavedResult['groups'] | null = () => null,
+): Promise<number> {
   const index: Record<string, number> = (await d().get(paths.teacherRooms(uid))) ?? {};
   let removed = 0;
   for (const [code, createdAt] of Object.entries(index)) {
     if (now - createdAt <= STALE_MS) continue;
     const meta: RoomMeta | null = (await d().get(paths.meta(code)));
     if (meta && meta.owner === uid) {
+      const room: RoomData = await d().get(paths.room(code));
+      const groups = groupsOf(room);
+      if (groups?.length) await saveResult(uid, code, meta, groups);
       await d().remove(paths.room(code));
       removed++;
     }

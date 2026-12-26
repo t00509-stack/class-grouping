@@ -183,7 +183,7 @@ export function mountMatch(ctx: RemoteContext): void {
             if (!(await confirmEnd())) return;
             await endRoom(ctx.uid, code, toPublicGroups(d, roster).map((g) => ({ emblem: g.emblem, members: g.members })));
             toast('房間已結束，分組結果已保存');
-            ctx.goHome();
+            ctx.goHome(true);
           },
         }, '結束房間'),
       ),
