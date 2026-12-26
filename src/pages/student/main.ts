@@ -1,13 +1,14 @@
 import { h, clear, toast, installPaper, roomCodeFromUrl, errorText, confirmDialog, sortSeat, pageUrl } from '../../ui/components';
 import { firebaseConfig } from '../../firebase/config';
 import { initFirebase, signInStudent, isLocalMode, nextLocalStudent } from '../../firebase/client';
-import { watch, claimName, findMyClaim, readPath } from '../../firebase/room';
+import { watch, claimName, findMyClaims, isMyClaim, readPath } from '../../firebase/room';
 import { paths, type RoomMeta } from '../../firebase/schema';
 import type { StudentId } from '../../core/types';
 import { emblemBadge } from '../../art/emblem';
 import { mascot } from '../../art/mascot';
 import { EMBLEMS } from '../../core/types';
 import { rulesButton } from '../../ui/rules';
+import { recall, remember, whoIs } from './whoami';
 import './student.css';
 
 const app = document.getElementById('app')!;
@@ -46,10 +47,25 @@ export async function mountStudent(code: string): Promise<void> {
     return;
   }
   const roster = (await readPath<Record<StudentId, string>>(paths.roster(code))) ?? {};
-  // 手機休眠或重新整理後，自動帶回已認領的名字
-  const mine = await findMyClaim(code);
-  if (mine && roster[mine]) return enterRoom(code, mine, roster);
-  pickName(code, roster);
+  const mine = (await findMyClaims(code)).filter((sid) => roster[sid]);
+  // 單機模式每換一位就換一個身分，不會認錯人
+  if (isLocalMode()) return mine.length ? enterRoom(code, mine[0], roster) : pickName(code, roster);
+  const who = whoIs(mine, recall(code));
+  if (who.kind === 'enter') enterRoom(code, who.sid, roster);
+  else if (who.kind === 'ask') askSame(code, who.sid, roster);
+  else pickName(code, roster);
+}
+
+/** 這台裝置剛剛有人用過：先問是不是同一位，不直接打開他的頁面 */
+function askSame(code: string, sid: StudentId, roster: Record<StudentId, string>) {
+  clear(app);
+  app.appendChild(h('div', { class: 'wrap center' }, h('div', { class: 'panel' },
+    h('h1', {}, `你是「${roster[sid]}」嗎？`),
+    h('p', { class: 'muted' }, '這台裝置剛剛是這位同學在用。'),
+    h('div', { class: 'row', style: { justifyContent: 'center', marginTop: '14px' } },
+      h('button', { class: 'btn secondary', onclick: () => { remember(code, ''); pickName(code, roster); } }, '不是，我是別人'),
+      h('button', { class: 'btn gold', onclick: () => enterRoom(code, sid, roster) }, '是我')),
+  )));
 }
 
 function pickName(code: string, roster: Record<StudentId, string>) {
@@ -57,7 +73,7 @@ function pickName(code: string, roster: Record<StudentId, string>) {
   const grid = h('div', { class: 'names' });
   const wrap = h('div', { class: 'wrap' }, h('div', { class: 'panel' },
     h('h1', {}, '你是哪一位？'),
-    h('p', { class: 'muted' }, isLocalMode() ? '點自己的名字。打勾的是已經來過的同學。' : '點自己的名字。點錯了請找老師。'),
+    h('p', { class: 'muted' }, isLocalMode() ? '點自己的名字。打勾的是已經來過的同學。' : '點自己的名字。點錯了請找老師。打勾的是用這台裝置填過的同學。'),
     grid,
   ));
   app.appendChild(wrap);
@@ -67,8 +83,10 @@ function pickName(code: string, roster: Record<StudentId, string>) {
       const taken = !!claims?.[sid];
       // 單機模式大家輪流用同一台，之前點過名字的同學要能再回來（例如投完票再填問卷）
       const local = isLocalMode();
+      // 共用平板：用這台填過的同學也要能再回來
+      const back = taken && (local || isMyClaim(claims?.[sid]));
       grid.appendChild(h('button', {
-        class: `chip ${local && taken ? 'done' : ''}`, disabled: taken && !local, title: taken ? '已有人選' : undefined,
+        class: `chip ${back ? 'done' : ''}`, disabled: taken && !back, title: taken && !back ? '已有人選' : undefined,
         onclick: async () => {
           if (!(await confirmDialog(`你是「${roster[sid]}」嗎？`, '是我', '不是'))) return;
           try {
@@ -78,16 +96,24 @@ function pickName(code: string, roster: Record<StudentId, string>) {
             enterRoom(code, sid, roster);
           } catch (e) { toast(errorText(e)); }
         },
-      }, `${sid} ${roster[sid]}${local && taken ? ' ✓' : ''}`));
+      }, `${sid} ${roster[sid]}${back ? ' ✓' : ''}`));
     }
   });
 }
 
 function enterRoom(code: string, sid: StudentId, roster: Record<StudentId, string>) {
+  remember(code, sid);
   clear(app);
   let lastMeta: RoomMeta | null = null;
   const header = h('div', { class: 'student-head' }, emblemBadge('兔'), h('div', { class: 'grow' }, h('div', { class: 'muted' }, `房號 ${code}`), h('h2', { style: { margin: '0' } }, `${roster[sid]}，你好！`)),
-    rulesButton(() => ({ mode: lastMeta?.mode ?? 'match', bindFriends: lastMeta?.settings?.bindFriends })));
+    rulesButton(() => ({ mode: lastMeta?.mode ?? 'match', bindFriends: lastMeta?.settings?.bindFriends })),
+    isLocalMode() ? null : h('button', {
+      class: 'btn secondary small', onclick: async () => {
+        if (!(await confirmDialog('要換別的同學用這台嗎？已經送出的會保留，還沒送出的不會。', '換人', '不用'))) return;
+        remember(code, '');
+        location.reload();
+      },
+    }, '換人'));
   // 單機模式：大家輪流用同一台裝置，填完換下一位
   const nextBar = isLocalMode() ? h('div', { class: 'next-student' },
     h('span', { class: 'muted' }, '填完了嗎？'),
